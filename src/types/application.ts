@@ -1,6 +1,24 @@
+import type { ProgrammeCode } from '@/lib/programmes';
+
+export interface Programme {
+  code: ProgrammeCode;
+  name: string;
+  full_name: string;
+  award_title: string;
+  duration: string;
+  app_number_prefix: string;
+  description?: string | null;
+  active: boolean;
+  sort_order?: number;
+  config?: Record<string, any>;
+}
+
 export interface Application {
   id: string;
   user_id: string;
+  application_number?: string | null;
+  programme_code: ProgrammeCode;
+  programme_data?: Record<string, any>;
   session_id: string | null;
   preferred_centre_id: string | null;
   assigned_centre_id: string | null;
@@ -68,6 +86,7 @@ export interface SubjectCombination {
   subject2: string;
   subject3: string;
   recommended_course: string;
+  programme_code?: ProgrammeCode;
   active: boolean;
 }
 

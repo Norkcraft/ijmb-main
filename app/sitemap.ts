@@ -49,6 +49,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${BASE_URL}/jupeb-registration`,
+      lastModified: new Date('2026-12-10'),
+      changeFrequency: 'monthly',
+      priority: 0.95,
+    },
+    {
+      url: `${BASE_URL}/jupeb-admission-requirements`,
+      lastModified: new Date('2026-12-10'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${BASE_URL}/jupeb-fees`,
+      lastModified: new Date('2026-12-10'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${BASE_URL}/jupeb-centres-in-nigeria`,
+      lastModified: new Date('2026-12-10'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
       url: `${BASE_URL}/universities-accepting-ijmb`,
       lastModified: new Date('2026-04-01'),
       changeFrequency: 'monthly',

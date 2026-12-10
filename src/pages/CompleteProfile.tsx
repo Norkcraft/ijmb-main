@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Loader2, AlertTriangle, LogOut } from 'lucide-react';
+import { ProgrammeSelector, type ProgrammeAvailability } from '@/components/ProgrammeSelector';
+import { DEFAULT_PROGRAMME, normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
 
 const COUNTRY_CODES = [
   { code: '+234', flag: '🇳🇬' },
@@ -27,6 +29,8 @@ const CompleteProfile = () => {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [countryCode, setCountryCode] = useState('+234');
+  const [programme, setProgramme] = useState<ProgrammeCode>(DEFAULT_PROGRAMME);
+  const [availability, setAvailability] = useState<Partial<Record<ProgrammeCode, ProgrammeAvailability>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [emailConflict, setEmailConflict] = useState(false);
@@ -41,10 +45,34 @@ const CompleteProfile = () => {
       router.replace('/dashboard');
       return;
     }
-    // Pre-fill name from OAuth provider metadata
+    // Pre-fill name & programme from OAuth/signup metadata
     const name = user.user_metadata?.full_name || user.user_metadata?.name || '';
     setFullName(name);
+    if (user.user_metadata?.programme_code) {
+      setProgramme(normalizeProgrammeCode(user.user_metadata.programme_code));
+    }
   }, [user, profile, loading, router]);
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('programmes').select('code, active'),
+      supabase.from('fees').select('programme_code, name, amount').eq('name', 'form_fee'),
+    ]).then(([progRes, feeRes]) => {
+      const map: Partial<Record<ProgrammeCode, ProgrammeAvailability>> = {};
+      const feeRows = feeRes.data || [];
+      const progRows = progRes.data || [];
+      (['IJMB', 'JUPEB'] as ProgrammeCode[]).forEach((code) => {
+        const progRow = progRows.find((p: any) => p.code === code);
+        const feeRow = feeRows.find((f: any) => (f.programme_code || 'IJMB') === code);
+        map[code] = {
+          code,
+          active: progRow ? Boolean(progRow.active) : code === 'IJMB',
+          formFee: feeRow?.amount ? Number(feeRow.amount) : null,
+        };
+      });
+      setAvailability(map);
+    }).catch(() => {});
+  }, []);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -107,6 +135,27 @@ const CompleteProfile = () => {
         return;
       }
 
+      // Ensure an initial application record exists with the selected programme
+      const { data: existingApp } = await supabase
+        .from('applications')
+        .select('id')
+        .eq('user_id', user!.id)
+        .maybeSingle();
+
+      if (!existingApp) {
+        const { error: appErr } = await supabase.from('applications').insert({
+          user_id: user!.id,
+          status: 'draft',
+          programme_code: programme,
+        });
+        if (appErr && appErr.message?.includes('programme_code')) {
+          await supabase.from('applications').insert({
+            user_id: user!.id,
+            status: 'draft',
+          });
+        }
+      }
+
       await refreshProfile();
       router.push('/dashboard');
     } catch {
@@ -156,7 +205,7 @@ const CompleteProfile = () => {
 
   return (
     <section className="section-padding min-h-[60vh] flex items-center justify-center">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
           <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <UserPlus className="text-primary" size={28} />
@@ -166,6 +215,14 @@ const CompleteProfile = () => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Academic Programme</Label>
+              <ProgrammeSelector
+                value={programme}
+                onChange={setProgramme}
+                availability={availability}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="fullName">Full Name</Label>
               <Input

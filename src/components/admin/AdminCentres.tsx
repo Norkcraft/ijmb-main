@@ -1,3 +1,4 @@
+'use client';
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
@@ -8,13 +9,19 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { ToastAction } from '@/components/ui/toast';
 import { Plus, Edit, Loader2, MapPin, Trash2 } from 'lucide-react';
 import { STATES_OF_NIGERIA } from '@/types/application';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
-export default function AdminCentres() {
+interface Props {
+  programmeFilter?: AdminProgrammeFilter;
+}
+
+export default function AdminCentres({ programmeFilter = 'ALL' }: Props) {
   const { toast } = useToast();
   const [centres, setCentres] = useState<any[]>([]);
+  const [cpFees, setCpFees] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
@@ -26,38 +33,77 @@ export default function AdminCentres() {
   const [location, setLocation] = useState('');
   const [state, setState] = useState('');
   const [phone, setPhone] = useState('');
-  const [tuitionFee, setTuitionFee] = useState('');
-  const [hostelFee, setHostelFee] = useState('');
   const [active, setActive] = useState(true);
+
+  // Programme-specific settings
+  const [ijmbActive, setIjmbActive] = useState(true);
+  const [ijmbTuition, setIjmbTuition] = useState('350000');
+  const [ijmbHostel, setIjmbHostel] = useState('150000');
+  const [jupebActive, setJupebActive] = useState(true);
+  const [jupebTuition, setJupebTuition] = useState('500000');
+  const [jupebHostel, setJupebHostel] = useState('150000');
 
   const fetchCentres = async () => {
     setLoading(true);
-    const { data } = await supabase.from('centres').select('*').order('name');
-    setCentres(data || []);
+    const [centreRes, cpRes] = await Promise.all([
+      supabase.from('centres').select('*').order('state').order('name'),
+      supabase.from('centre_programme_fees').select('*'),
+    ]);
+    setCentres(centreRes.data || []);
+    setCpFees(cpRes.data || []);
     setLoading(false);
   };
 
   useEffect(() => { fetchCentres(); }, []);
 
+  const getProgConfig = (centre: any, code: 'IJMB' | 'JUPEB') => {
+    const row = cpFees.find(cp => cp.centre_id === centre.id && cp.programme_code === code);
+    if (row) {
+      return {
+        active: row.active !== false && centre.active !== false,
+        tuition: Number(row.tuition_fee || 0),
+        hostel: Number(row.hostel_fee || 0),
+      };
+    }
+    if (code === 'IJMB') {
+      return {
+        active: centre.active !== false,
+        tuition: Number(centre.tuition_fee || 0),
+        hostel: Number(centre.hostel_fee || 0),
+      };
+    }
+    return { active: false, tuition: 0, hostel: 0 };
+  };
+
   const openModal = (centre?: any) => {
     if (centre) {
+      const ijmbCfg = getProgConfig(centre, 'IJMB');
+      const jupebCfg = getProgConfig(centre, 'JUPEB');
       setEditing(centre);
       setName(centre.name);
-      setLocation(centre.location);
+      setLocation(centre.location || '');
       setState(centre.state);
       setPhone(centre.contact_phone || '');
-      setTuitionFee(centre.tuition_fee || '0');
-      setHostelFee(centre.hostel_fee || '0');
       setActive(centre.active);
+      setIjmbActive(ijmbCfg.active);
+      setIjmbTuition(String(ijmbCfg.tuition));
+      setIjmbHostel(String(ijmbCfg.hostel));
+      setJupebActive(jupebCfg.active);
+      setJupebTuition(String(jupebCfg.tuition));
+      setJupebHostel(String(jupebCfg.hostel));
     } else {
       setEditing(null);
       setName('');
       setLocation('');
       setState('');
       setPhone('');
-      setTuitionFee('0');
-      setHostelFee('0');
       setActive(true);
+      setIjmbActive(programmeFilter !== 'JUPEB');
+      setIjmbTuition('350000');
+      setIjmbHostel('150000');
+      setJupebActive(true);
+      setJupebTuition('500000');
+      setJupebHostel('150000');
     }
     setOpen(true);
   };
@@ -68,22 +114,57 @@ export default function AdminCentres() {
       return;
     }
     setSaving(true);
+    const ijmbTuitionNum = parseFloat(ijmbTuition) || 0;
+    const ijmbHostelNum = parseFloat(ijmbHostel) || 0;
+    const jupebTuitionNum = parseFloat(jupebTuition) || 0;
+    const jupebHostelNum = parseFloat(jupebHostel) || 0;
+
     const payload = {
       name,
       location,
       state,
       contact_phone: phone,
-      tuition_fee: parseFloat(tuitionFee) || 0,
-      hostel_fee: parseFloat(hostelFee) || 0,
+      tuition_fee: ijmbTuitionNum,
+      hostel_fee: ijmbHostelNum,
       active,
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     };
 
+    let centreId = editing?.id;
     let error;
     if (editing) {
       ({ error } = await supabase.from('centres').update(payload).eq('id', editing.id));
     } else {
-      ({ error } = await supabase.from('centres').insert(payload));
+      const res = await supabase.from('centres').insert(payload).select('id').single();
+      error = res.error;
+      centreId = res.data?.id;
+    }
+
+    if (!error && centreId) {
+      const cpRows = [
+        {
+          centre_id: centreId,
+          programme_code: 'IJMB',
+          tuition_fee: ijmbTuitionNum,
+          hostel_fee: ijmbHostelNum,
+          active: ijmbActive,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          centre_id: centreId,
+          programme_code: 'JUPEB',
+          tuition_fee: jupebTuitionNum,
+          hostel_fee: jupebHostelNum,
+          active: jupebActive,
+          updated_at: new Date().toISOString(),
+        },
+      ];
+      const { error: cpErr } = await supabase
+        .from('centre_programme_fees')
+        .upsert(cpRows, { onConflict: 'centre_id,programme_code' });
+      if (cpErr && !String(cpErr.message || '').includes('does not exist')) {
+        error = cpErr;
+      }
     }
 
     if (error) {
@@ -97,10 +178,9 @@ export default function AdminCentres() {
   };
 
   const handleDelete = async (centre: any) => {
-    // Fetch affected applications with student email + name
     const { data: affected } = await supabase
       .from('applications')
-      .select('id, user_id, first_name, surname, preferred_centre_id, assigned_centre_id, profiles(email)')
+      .select('id, user_id, programme_code, first_name, surname, preferred_centre_id, assigned_centre_id, profiles(email)')
       .or(`preferred_centre_id.eq.${centre.id},assigned_centre_id.eq.${centre.id}`);
 
     const count = affected?.length || 0;
@@ -113,10 +193,7 @@ export default function AdminCentres() {
 
     setDeletingId(centre.id);
 
-    // Clear centre references on affected applications
     if (count > 0) {
-      const updates: any = {};
-      // Only null out fields that point to this centre
       const ids = affected!.map((a: any) => a.id);
       await supabase
         .from('applications')
@@ -129,7 +206,6 @@ export default function AdminCentres() {
         .in('id', ids)
         .eq('assigned_centre_id', centre.id);
 
-      // Fire-and-forget emails to affected students
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData?.session?.access_token;
       if (token) {
@@ -140,7 +216,10 @@ export default function AdminCentres() {
           fetch('/api/send-email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ type: 'centre_removed', data: { email, fullName } }),
+            body: JSON.stringify({
+              type: 'centre_removed',
+              data: { email, fullName, programme: app.programme_code || 'IJMB' },
+            }),
           });
         }
       }
@@ -169,50 +248,99 @@ export default function AdminCentres() {
 
   if (loading) return <div className="p-4 text-center">Loading centres...</div>;
 
+  const visibleCentres = centres.filter((c) => {
+    if (programmeFilter === 'ALL') return true;
+    const cfg = getProgConfig(c, programmeFilter);
+    return cfg.active;
+  });
+
   return (
     <Card>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <CardTitle>Manage Study Centres</CardTitle>
+        <div>
+          <CardTitle>Manage Study Centres</CardTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            Showing {visibleCentres.length} of {centres.length} centres ({programmeFilter === 'ALL' ? 'All Programmes' : `${programmeFilter} Active`})
+          </p>
+        </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => openModal()}><Plus size={16} className="mr-2" /> Add Centre</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing ? 'Edit Centre' : 'Add New Centre'}</DialogTitle></DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Centre Name</Label>
-                <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Brainiacs Academy" />
-              </div>
-              <div className="space-y-2">
-                <Label>State</Label>
-                <select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={state} onChange={e => setState(e.target.value)}>
-                  <option value="">Select State</option>
-                  {STATES_OF_NIGERIA.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label>Location/Address</Label>
-                <Input value={location} onChange={e => setLocation(e.target.value)} placeholder="Full address" />
-              </div>
-              <div className="space-y-2">
-                <Label>Contact Phone</Label>
-                <Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="080..." />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label>Tuition Fee (₦)</Label>
-                    <Input type="number" value={tuitionFee} onChange={e => setTuitionFee(e.target.value)} />
+            <div className="space-y-4 py-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Centre Name</Label>
+                  <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Lagos Study Centre" />
                 </div>
-                <div className="space-y-2">
-                    <Label>Hostel Fee (₦)</Label>
-                    <Input type="number" value={hostelFee} onChange={e => setHostelFee(e.target.value)} />
+                <div className="space-y-1.5">
+                  <Label>State</Label>
+                  <select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={state} onChange={e => setState(e.target.value)}>
+                    <option value="">Select State</option>
+                    {STATES_OF_NIGERIA.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Location / City</Label>
+                  <Input value={location} onChange={e => setLocation(e.target.value)} placeholder="City or full address" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Contact Phone</Label>
+                  <Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="080..." />
+                </div>
+              </div>
+
               <div className="flex items-center gap-2">
                 <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} id="active" />
-                <Label htmlFor="active">Active (Visible to students)</Label>
+                <Label htmlFor="active">Centre Active Globally</Label>
               </div>
+
+              {/* IJMB Programme Configuration */}
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <ProgrammeBadge programme="IJMB" showFullName />
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input type="checkbox" checked={ijmbActive} onChange={e => setIjmbActive(e.target.checked)} />
+                    Offers IJMB
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">IJMB Tuition Fee (₦)</Label>
+                    <Input type="number" value={ijmbTuition} onChange={e => setIjmbTuition(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">IJMB Hostel Fee (₦)</Label>
+                    <Input type="number" value={ijmbHostel} onChange={e => setIjmbHostel(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+
+              {/* JUPEB Programme Configuration */}
+              <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <ProgrammeBadge programme="JUPEB" showFullName />
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input type="checkbox" checked={jupebActive} onChange={e => setJupebActive(e.target.checked)} />
+                    Offers JUPEB
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">JUPEB Tuition Fee (₦)</Label>
+                    <Input type="number" value={jupebTuition} onChange={e => setJupebTuition(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">JUPEB Hostel Fee (₦)</Label>
+                    <Input type="number" value={jupebHostel} onChange={e => setJupebHostel(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+
               <Button onClick={handleSave} disabled={saving} className="w-full">
                 {saving ? <Loader2 className="animate-spin" /> : 'Save Centre'}
               </Button>
@@ -227,6 +355,7 @@ export default function AdminCentres() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>State</TableHead>
+                <TableHead>Programmes</TableHead>
                 <TableHead>Tuition</TableHead>
                 <TableHead className="hidden sm:table-cell">Hostel</TableHead>
                 <TableHead>Status</TableHead>
@@ -234,36 +363,61 @@ export default function AdminCentres() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {centres.map(c => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">
-                    {c.name}
-                    <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin size={10} /> {c.location}</div>
-                  </TableCell>
-                  <TableCell>{c.state}</TableCell>
-                  <TableCell>₦{c.tuition_fee?.toLocaleString() || '0'}</TableCell>
-                  <TableCell className="hidden sm:table-cell">₦{c.hostel_fee?.toLocaleString() || '0'}</TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="sm" onClick={() => toggleStatus(c)} className={c.active ? 'text-green-600' : 'text-red-600'}>
-                      {c.active ? 'Active' : 'Inactive'}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm" onClick={() => openModal(c)}><Edit size={14} /></Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:border-destructive"
-                        onClick={() => handleDelete(c)}
-                        disabled={deletingId === c.id}
-                      >
-                        {deletingId === c.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+              {visibleCentres.map(c => {
+                const ijmbCfg = getProgConfig(c, 'IJMB');
+                const jupebCfg = getProgConfig(c, 'JUPEB');
+                return (
+                  <TableRow key={c.id}>
+                    <TableCell className="font-medium">
+                      {c.name}
+                      <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin size={10} /> {c.location}</div>
+                    </TableCell>
+                    <TableCell>{c.state}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {ijmbCfg.active && <ProgrammeBadge programme="IJMB" />}
+                        {jupebCfg.active && <ProgrammeBadge programme="JUPEB" />}
+                        {!ijmbCfg.active && !jupebCfg.active && <span className="text-xs text-muted-foreground">None</span>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs space-y-0.5">
+                      {programmeFilter !== 'JUPEB' && ijmbCfg.active && (
+                        <div>IJMB: <strong>₦{ijmbCfg.tuition.toLocaleString()}</strong></div>
+                      )}
+                      {programmeFilter !== 'IJMB' && jupebCfg.active && (
+                        <div>JUPEB: <strong>₦{jupebCfg.tuition.toLocaleString()}</strong></div>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell text-xs space-y-0.5">
+                      {programmeFilter !== 'JUPEB' && ijmbCfg.active && (
+                        <div>IJMB: ₦{ijmbCfg.hostel.toLocaleString()}</div>
+                      )}
+                      {programmeFilter !== 'IJMB' && jupebCfg.active && (
+                        <div>JUPEB: ₦{jupebCfg.hostel.toLocaleString()}</div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" onClick={() => toggleStatus(c)} className={c.active ? 'text-green-600' : 'text-red-600'}>
+                        {c.active ? 'Active' : 'Inactive'}
                       </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => openModal(c)}><Edit size={14} /></Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive hover:bg-destructive/10 hover:border-destructive"
+                          onClick={() => handleDelete(c)}
+                          disabled={deletingId === c.id}
+                        >
+                          {deletingId === c.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>

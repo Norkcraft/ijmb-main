@@ -9,6 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { CheckCircle, Clock, AlertCircle } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { getProgrammeMeta, normalizeProgrammeCode } from '@/lib/programmes';
+import { resolveFeeAmount } from '@/lib/feeResolver';
 const PaymentButton = dynamic(() => import('@/components/PaymentButton'), { ssr: false });
 const BankTransferInfo = dynamic(() => import('@/components/BankTransferInfo'), { ssr: false });
 
@@ -26,6 +28,8 @@ export const DashboardPayments = ({
   onFeePaymentSuccess
 }: DashboardPaymentsProps) => {
   const isAdmitted = application && ['admitted', 'fees_pending', 'active'].includes(application.status);
+  const programmeCode = normalizeProgrammeCode(application?.programme_code);
+  const programmeMeta = getProgrammeMeta(programmeCode);
   const { toast } = useToast();
   const [fees, setFees] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
@@ -53,27 +57,30 @@ export const DashboardPayments = ({
     // Determine which centre to fetch fees from (assigned takes priority over preferred)
     const centreId = application?.assigned_centre_id || application?.preferred_centre_id;
 
-    const [feesRes, payRes, centreRes] = await Promise.all([
-      supabase.from('fees').select('*').order('name'),
-      supabase.from('payments').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+    const [feesRes, payRes, cpFeeRes, legacyCentreRes] = await Promise.all([
+      supabase.from('fees').select('*').eq('programme_code', programmeCode).order('name'),
+      supabase.from('payments').select('*').eq('user_id', user.id).eq('application_id', application?.id).order('created_at', { ascending: false }),
       centreId
-        ? supabase.from('centres').select('tuition_fee,hostel_fee').eq('id', centreId).single()
+        ? supabase.from('centre_programme_fees').select('centre_id,programme_code,tuition_fee,hostel_fee,active').eq('centre_id', centreId).eq('programme_code', programmeCode).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      centreId && programmeCode === 'IJMB'
+        ? supabase.from('centres').select('tuition_fee,hostel_fee').eq('id', centreId).maybeSingle()
         : Promise.resolve({ data: null, error: null }),
     ]);
 
     if (feesRes.error) toast({ title: 'Error', description: feesRes.error.message, variant: 'destructive' });
     if (payRes.error) toast({ title: 'Error', description: payRes.error.message, variant: 'destructive' });
 
-    // Override global tuition/hostel fees with centre-specific ones when set
-    const centreFees = centreRes.data as { tuition_fee: number; hostel_fee: number } | null;
-    const mergedFees = (feesRes.data || []).map((fee: any) => {
-      if (fee.name === 'tuition_fee' && centreFees && centreFees.tuition_fee > 0) {
-        return { ...fee, amount: centreFees.tuition_fee };
-      }
-      if (fee.name === 'hostel_fee' && centreFees && centreFees.hostel_fee > 0) {
-        return { ...fee, amount: centreFees.hostel_fee };
-      }
-      return fee;
+    const rawFees = feesRes.data || [];
+    const mergedFees = rawFees.map((fee: any) => {
+      const resolved = resolveFeeAmount({
+        programmeCode,
+        feeType: fee.name,
+        programmeFees: rawFees,
+        centreProgrammeFee: cpFeeRes.data,
+        legacyCentreFee: legacyCentreRes.data,
+      });
+      return { ...fee, amount: resolved ?? 0 };
     });
 
     setFees(mergedFees);
@@ -83,7 +90,7 @@ export const DashboardPayments = ({
 
   useEffect(() => {
     fetchData();
-  }, [user?.id]);
+  }, [user?.id, application?.id, application?.updated_at, programmeCode]);
 
   const paidFeeNames = useMemo(() => {
     const set = new Set<string>();
@@ -113,8 +120,8 @@ export const DashboardPayments = ({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Payment History</CardTitle>
-          <CardDescription>Manage your application and programme fees.</CardDescription>
+          <CardTitle className="text-xl">{programmeMeta.shortName} Payment History</CardTitle>
+          <CardDescription>Manage your {programmeMeta.shortName} application and programme fees.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {loading ? (
@@ -153,7 +160,7 @@ export const DashboardPayments = ({
                   if (name === 'form_fee') {
                     paid = !!application?.form_fee_paid || optimisticPaid.has('form_fee');
                   } else if (name === 'tuition_fee') {
-                    paid = application?.tuition_payment_status === 'fully_paid' || optimisticPaid.has('tuition_fee') || paidFeeNames.has('tuition_fee');
+                    paid = application?.tuition_payment_status === 'fully_paid';
                     isPartPaid = !paid && (application?.tuition_payment_status === 'part_paid');
                     amountPaid = Number(application?.tuition_amount_paid) || 0;
                   } else if (name === 'hostel_fee') {
@@ -240,51 +247,54 @@ export const DashboardPayments = ({
                             <div className="flex flex-col gap-2 w-full">
                               {user && (
                                 isManualMode ? (
-                                  <BankTransferInfo
-                                    amount={isPartPaid ? balance : amount}
-                                    paymentType={name}
-                                    applicationId={application?.id}
-                                    userId={user.id}
-                                    disabled={blocked || notConfigured}
-                                    onSuccess={async () => {
-                                      setOptimisticPaid(prev => new Set([...prev, name]));
-                                      await onFeePaymentSuccess(name, isPartPaid ? balance : amount);
-                                      await fetchData();
-                                    }}
-                                  />
-                                ) : (
-                                  <>
-                                    <PaymentButton
-                                      email={user.email || ''}
+                                    <BankTransferInfo
                                       amount={isPartPaid ? balance : amount}
-                                      userId={user.id}
-                                      applicationId={application?.id}
                                       paymentType={name}
-                                      label={isPartPaid ? `Pay Balance (₦${balance.toLocaleString()})` : `Pay ₦${amount.toLocaleString()} Now`}
+                                      programmeCode={programmeCode}
+                                      applicationId={application?.id}
+                                      userId={user.id}
                                       disabled={blocked || notConfigured}
-                                      onSuccess={async ({ reference, paymentType, amount }) => {
-                                        setOptimisticPaid(prev => new Set([...prev, paymentType]));
-                                        await onFeePaymentSuccess(paymentType, amount, reference);
+                                      onSuccess={async () => {
+                                        setOptimisticPaid(prev => new Set([...prev, name]));
+                                        await onFeePaymentSuccess(name, isPartPaid ? balance : amount);
                                         await fetchData();
                                       }}
                                     />
-
-                                    {showInstallment && !isPartPaid && (
+                                  ) : (
+                                    <>
                                       <PaymentButton
                                         email={user.email || ''}
-                                        amount={amount / 2}
+                                        amount={isPartPaid ? balance : amount}
                                         userId={user.id}
                                         applicationId={application?.id}
                                         paymentType={name}
-                                        label={`Pay Installment (₦${(amount / 2).toLocaleString()})`}
+                                        programmeCode={programmeCode}
+                                        label={isPartPaid ? `Pay Balance (₦${balance.toLocaleString()})` : `Pay ₦${amount.toLocaleString()} Now`}
                                         disabled={blocked || notConfigured}
-                                        variant="outline"
-                                        onSuccess={async ({ reference, paymentType }) => {
-                                          await onFeePaymentSuccess(paymentType, amount / 2, reference);
+                                        onSuccess={async ({ reference, paymentType, amount }) => {
+                                          setOptimisticPaid(prev => new Set([...prev, paymentType]));
+                                          await onFeePaymentSuccess(paymentType, amount, reference);
                                           await fetchData();
                                         }}
                                       />
-                                    )}
+
+                                      {showInstallment && !isPartPaid && (
+                                        <PaymentButton
+                                          email={user.email || ''}
+                                          amount={amount / 2}
+                                          userId={user.id}
+                                          applicationId={application?.id}
+                                          paymentType={name}
+                                          programmeCode={programmeCode}
+                                          label={`Pay Installment (₦${(amount / 2).toLocaleString()})`}
+                                          disabled={blocked || notConfigured}
+                                          variant="outline"
+                                          onSuccess={async ({ reference, paymentType }) => {
+                                            await onFeePaymentSuccess(paymentType, amount / 2, reference);
+                                            await fetchData();
+                                          }}
+                                        />
+                                      )}
                                   </>
                                 )
                               )}

@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import SEOHead from '@/components/SEOHead';
-const logo = '/ijmb-logo.jpeg';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { getProgrammeMeta, normalizeProgrammeCode } from '@/lib/programmes';
 
 const VerifyApplication = () => {
   const params = useParams(); const applicationId = params?.applicationId as string;
@@ -83,6 +84,8 @@ const VerifyApplication = () => {
 
   const fullName = `${application.surname} ${application.first_name} ${application.middle_name || ''}`.trim();
   const displayId = application.application_number || application.id.split('-')[0].toUpperCase();
+  const programmeCode = normalizeProgrammeCode(application.programme_code);
+  const programmeMeta = getProgrammeMeta(programmeCode);
   const centre = application.assigned_centre || application.preferred_centre;
   const centreName = centre ? `${centre.name}, ${centre.state}` : 'Not Assigned';
 
@@ -95,7 +98,7 @@ const VerifyApplication = () => {
         <Card className="max-w-lg w-full shadow-xl border-t-4 border-t-green-600 overflow-hidden">
           {/* Header */}
           <div className="bg-white p-6 pb-0 text-center">
-            <img src={logo} alt="IJMB Logo" className="h-16 w-16 mx-auto mb-4 object-contain" />
+            <img src={programmeMeta.logoPath} alt={`${programmeMeta.shortName} Logo`} className="h-16 w-16 mx-auto mb-4 object-contain" />
             <h2 className="text-sm font-bold text-muted-foreground tracking-widest uppercase mb-1">Official Verification</h2>
             <h1 className="text-2xl font-bold text-green-700 flex items-center justify-center gap-2">
               <CheckCircle2 className="h-6 w-6" /> Application Verified
@@ -104,14 +107,20 @@ const VerifyApplication = () => {
 
           <CardContent className="p-6 space-y-6">
             {/* Status Badge */}
-            <div className="flex justify-center">
+            <div className="flex justify-center gap-2 flex-wrap">
               <Badge className="bg-green-100 text-green-800 hover:bg-green-100 px-4 py-1 text-sm border-green-200">
                 <ShieldCheck className="w-3 h-3 mr-1" /> VALID RECORD
               </Badge>
+              <ProgrammeBadge programme={programmeCode} />
             </div>
 
             {/* Details Grid */}
             <div className="bg-muted/30 rounded-lg border p-5 space-y-4">
+              <div className="grid grid-cols-3 gap-2 text-sm">
+                <span className="text-muted-foreground col-span-1">Programme:</span>
+                <span className="font-semibold col-span-2 text-foreground">{programmeMeta.shortName} ({programmeMeta.fullName})</span>
+              </div>
+
               <div className="grid grid-cols-3 gap-2 text-sm">
                 <span className="text-muted-foreground col-span-1">Student Name:</span>
                 <span className="font-semibold col-span-2 text-foreground">{fullName}</span>
@@ -145,7 +154,7 @@ const VerifyApplication = () => {
             {/* Footer Note */}
             <div className="text-center pt-4 border-t">
               <p className="text-xs text-muted-foreground italic">
-                This record is from the official IJMB application system.
+                This record is from the official {programmeMeta.shortName} application system.
               </p>
               <p className="text-[10px] text-muted-foreground mt-1">
                 Generated on {new Date().toLocaleString()}

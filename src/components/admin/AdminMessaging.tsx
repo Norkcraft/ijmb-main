@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Mail, Send, Users, Loader2, Search, CheckCircle, ChevronDown, Megaphone
 } from 'lucide-react';
+import { normalizeProgrammeCode } from '@/lib/programmes';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
 const GROUPS = [
   { key: 'all',            label: 'All Students',         filter: (s: any) => true },
@@ -24,20 +26,25 @@ const GROUPS = [
 ];
 
 const TEMPLATES = [
-  { label: 'Pay application fee reminder', subject: 'Reminder: Complete Your IJMB Application Fee Payment', body: 'Dear {name},\n\nThis is a reminder that your IJMB application is ready but your registration fee of ₦10,000 has not been paid yet.\n\nPlease log in to your dashboard and complete your payment to secure your place for the current session.\n\nRegards,\nIJMB Admissions Team' },
-  { label: 'Pay acceptance fee reminder', subject: 'Action Required: Pay Your IJMB Acceptance Fee', body: 'Dear {name},\n\nCongratulations on your admission to the IJMB programme! To confirm your place, please log in to your dashboard and pay your acceptance fee as soon as possible.\n\nSlots are limited and your place will only be secured once payment is received.\n\nRegards,\nIJMB Admissions Team' },
-  { label: 'Come to school with documents', subject: 'Important: Report to Your Study Centre', body: 'Dear {name},\n\nPlease report to your assigned study centre with the following documents:\n\n• Original O-Level result\n• Admission letter (printed)\n• 4 passport photographs\n• Valid ID card\n• Payment receipts\n\nPlease contact your centre coordinator if you have any questions.\n\nRegards,\nIJMB Admissions Team' },
-  { label: 'Session announcement', subject: 'Important Announcement — IJMB Programme', body: 'Dear {name},\n\nWe have an important update regarding the IJMB programme for the current session.\n\n[Add your announcement here]\n\nFor more information, please visit your dashboard or contact us on WhatsApp.\n\nRegards,\nIJMB Admissions Team' },
+  { label: 'Pay application fee reminder', subject: 'Reminder: Complete Your {programme} Application Fee Payment', body: 'Dear {name},\n\nThis is a reminder that your {programme} application is ready but your registration fee has not been paid yet.\n\nPlease log in to your dashboard and complete your payment to secure your place for the current session.\n\nRegards,\nAdmissions Team' },
+  { label: 'Pay acceptance fee reminder', subject: 'Action Required: Pay Your {programme} Acceptance Fee', body: 'Dear {name},\n\nCongratulations on your admission to the {programme} programme! To confirm your place, please log in to your dashboard and pay your acceptance fee as soon as possible.\n\nSlots are limited and your place will only be secured once payment is received.\n\nRegards,\nAdmissions Team' },
+  { label: 'Come to school with documents', subject: 'Important: Report to Your Study Centre', body: 'Dear {name},\n\nPlease report to your assigned study centre with the following documents:\n\n• Original O-Level result\n• Admission letter (printed)\n• 4 passport photographs\n• Valid ID card\n• Payment receipts\n\nPlease contact your centre coordinator if you have any questions.\n\nRegards,\nAdmissions Team' },
+  { label: 'Session announcement', subject: 'Important Announcement — {programme} Programme', body: 'Dear {name},\n\nWe have an important update regarding the {programme} programme for the current session.\n\n[Add your announcement here]\n\nFor more information, please visit your dashboard or contact us on WhatsApp.\n\nRegards,\nAdmissions Team' },
 ];
 
 type SentRecord = { to: string; subject: string; sentAt: Date };
 
-export default function AdminMessaging() {
+export default function AdminMessaging({ programmeFilter = 'ALL' }: { programmeFilter?: AdminProgrammeFilter }) {
   const { session } = useAuth();
   const { toast } = useToast();
   const [tab, setTab] = useState<'bulk' | 'individual'>('bulk');
   const [students, setStudents] = useState<any[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(true);
+  const [audienceProgramme, setAudienceProgramme] = useState<AdminProgrammeFilter>(programmeFilter);
+
+  useEffect(() => {
+    setAudienceProgramme(programmeFilter);
+  }, [programmeFilter]);
 
   // Bulk state
   const [selectedGroup, setSelectedGroup] = useState('all');
@@ -66,7 +73,7 @@ export default function AdminMessaging() {
       const ids = profiles.map(p => p.id);
       const { data: apps } = await supabase
         .from('applications')
-        .select('user_id, status, form_fee_paid')
+        .select('user_id, programme_code, status, form_fee_paid')
         .in('user_id', ids);
       const appMap: Record<string, any> = {};
       (apps || []).forEach(a => { appMap[a.user_id] = a; });
@@ -76,10 +83,15 @@ export default function AdminMessaging() {
     load();
   }, []);
 
+  const programmeStudents = useMemo(() => {
+    if (audienceProgramme === 'ALL') return students;
+    return students.filter(s => s.application && normalizeProgrammeCode(s.application.programme_code) === audienceProgramme);
+  }, [students, audienceProgramme]);
+
   const groupRecipients = useMemo(() => {
     const group = GROUPS.find(g => g.key === selectedGroup);
-    return group ? students.filter(group.filter) : students;
-  }, [students, selectedGroup]);
+    return group ? programmeStudents.filter(group.filter) : programmeStudents;
+  }, [programmeStudents, selectedGroup]);
 
   const searchResults = useMemo(() => {
     if (!search.trim()) return [];
@@ -105,14 +117,24 @@ export default function AdminMessaging() {
     const token = session?.access_token;
     for (const student of groupRecipients) {
       if (!student.email) continue;
-      const personalised = bulkMessage.replace(/{name}/g, student.full_name?.split(' ')[0] || 'Student');
+      const studentProg = normalizeProgrammeCode(student.application?.programme_code);
+      const personalised = bulkMessage
+        .replace(/{name}/g, student.full_name?.split(' ')[0] || 'Student')
+        .replace(/{programme}/g, studentProg);
+      const subjectText = bulkSubject.trim().replace(/{programme}/g, studentProg);
       try {
         await fetch('/api/send-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({
             type: 'admin_direct_message',
-            data: { email: student.email, studentName: student.full_name, subject: bulkSubject.trim(), message: personalised },
+            data: {
+              email: student.email,
+              studentName: student.full_name,
+              subject: subjectText,
+              message: personalised,
+              programme: studentProg,
+            },
           }),
         });
         count++;
@@ -136,7 +158,13 @@ export default function AdminMessaging() {
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
           type: 'admin_direct_message',
-          data: { email: selectedStudent.email, studentName: selectedStudent.full_name, subject: indivSubject.trim(), message: indivMessage.trim() },
+          data: {
+            email: selectedStudent.email,
+            studentName: selectedStudent.full_name,
+            subject: indivSubject.trim(),
+            message: indivMessage.trim(),
+            programme: selectedStudent.application?.programme_code || 'IJMB',
+          },
         }),
       });
       if (!res.ok) throw new Error((await res.json()).message);
@@ -187,11 +215,22 @@ export default function AdminMessaging() {
             <>
               {/* Group selector */}
               <Card>
-                <CardHeader className="pb-3"><CardTitle className="text-base">Select Recipients</CardTitle></CardHeader>
+                <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+                  <CardTitle className="text-base">Select Recipients</CardTitle>
+                  <select
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs font-semibold"
+                    value={audienceProgramme}
+                    onChange={e => setAudienceProgramme(e.target.value as AdminProgrammeFilter)}
+                  >
+                    <option value="ALL">All Programmes</option>
+                    <option value="IJMB">IJMB Only</option>
+                    <option value="JUPEB">JUPEB Only</option>
+                  </select>
+                </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     {GROUPS.map(g => {
-                      const count = students.filter(g.filter).length;
+                      const count = programmeStudents.filter(g.filter).length;
                       const selected = selectedGroup === g.key;
                       return (
                         <button

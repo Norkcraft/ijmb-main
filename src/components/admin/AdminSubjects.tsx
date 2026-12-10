@@ -10,8 +10,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Edit, Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
-export default function AdminSubjects() {
+interface Props {
+  programmeFilter?: AdminProgrammeFilter;
+}
+
+export default function AdminSubjects({ programmeFilter = 'ALL' }: Props) {
   const { toast } = useToast();
   const [subjects, setSubjects] = useState<any[]>([]);
   const [combos, setCombos] = useState<any[]>([]);
@@ -27,6 +34,9 @@ export default function AdminSubjects() {
   const [subCode, setSubCode] = useState('');
 
   const [comboName, setComboName] = useState('');
+  const [comboProgramme, setComboProgramme] = useState<ProgrammeCode>(
+    programmeFilter === 'JUPEB' ? 'JUPEB' : 'IJMB'
+  );
   const [comboTrack, setComboTrack] = useState('Science');
   const [comboSubject1, setComboSubject1] = useState('');
   const [comboSubject2, setComboSubject2] = useState('');
@@ -63,6 +73,7 @@ export default function AdminSubjects() {
 
   const resetComboForm = () => {
     setEditingCombo(null); setComboName(''); setComboTrack('Science');
+    setComboProgramme(programmeFilter === 'JUPEB' ? 'JUPEB' : 'IJMB');
     setComboSubject1(''); setComboSubject2(''); setComboSubject3(''); setComboActive(true);
   };
 
@@ -72,7 +83,15 @@ export default function AdminSubjects() {
       return;
     }
     setSaving(true);
-    const payload = { name: comboName, track: comboTrack, subject1: comboSubject1, subject2: comboSubject2, subject3: comboSubject3, active: comboActive };
+    const payload = {
+      name: comboName,
+      programme_code: comboProgramme,
+      track: comboTrack,
+      subject1: comboSubject1,
+      subject2: comboSubject2,
+      subject3: comboSubject3,
+      active: comboActive,
+    };
     let error;
     if (editingCombo) {
       ({ error } = await supabase.from('subject_combinations').update(payload).eq('id', editingCombo.id));
@@ -87,7 +106,16 @@ export default function AdminSubjects() {
   const openSubModal = (s?: any) => { setEditingSub(s || null); setSubName(s?.name || ''); setSubCode(s?.code || ''); setOpenSub(true); };
 
   const openComboModal = (c?: any) => {
-    if (c) { setEditingCombo(c); setComboName(c.name); setComboTrack(c.track); setComboSubject1(c.subject1 || ''); setComboSubject2(c.subject2 || ''); setComboSubject3(c.subject3 || ''); setComboActive(c.active ?? true); }
+    if (c) {
+      setEditingCombo(c);
+      setComboName(c.name);
+      setComboProgramme(normalizeProgrammeCode(c.programme_code));
+      setComboTrack(c.track);
+      setComboSubject1(c.subject1 || '');
+      setComboSubject2(c.subject2 || '');
+      setComboSubject3(c.subject3 || '');
+      setComboActive(c.active ?? true);
+    }
     else resetComboForm();
     setOpenCombo(true);
   };
@@ -100,6 +128,9 @@ export default function AdminSubjects() {
   if (loading) return <div className="p-8 text-center text-muted-foreground">Loading subjects...</div>;
 
   const subjectNames = subjects.map(s => s.name);
+  const visibleCombos = programmeFilter === 'ALL'
+    ? combos
+    : combos.filter(c => normalizeProgrammeCode(c.programme_code) === programmeFilter);
 
   return (
     <Card>
@@ -120,11 +151,12 @@ export default function AdminSubjects() {
             </div>
             <div className="overflow-x-auto">
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead className="hidden sm:table-cell">Track</TableHead><TableHead className="hidden sm:table-cell">Subjects</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Programme</TableHead><TableHead className="hidden sm:table-cell">Track</TableHead><TableHead className="hidden sm:table-cell">Subjects</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {combos.map(c => (
+                {visibleCombos.map(c => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
+                    <TableCell><ProgrammeBadge programme={c.programme_code} /></TableCell>
                     <TableCell className="hidden sm:table-cell"><Badge variant="outline">{c.track}</Badge></TableCell>
                     <TableCell className="text-sm text-muted-foreground hidden sm:table-cell">{[c.subject1, c.subject2, c.subject3].filter(Boolean).join(' · ')}</TableCell>
                     <TableCell>
@@ -135,7 +167,7 @@ export default function AdminSubjects() {
                     <TableCell><Button variant="ghost" size="sm" onClick={() => openComboModal(c)}><Edit size={14} /></Button></TableCell>
                   </TableRow>
                 ))}
-                {combos.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No combinations yet.</TableCell></TableRow>}
+                {visibleCombos.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No combinations yet.</TableCell></TableRow>}
               </TableBody>
             </Table>
             </div>
@@ -147,6 +179,13 @@ export default function AdminSubjects() {
                   <div className="space-y-2">
                     <Label>Combination Name</Label>
                     <Input value={comboName} onChange={e => setComboName(e.target.value)} placeholder="e.g. Physics, Chemistry & Maths" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Programme</Label>
+                    <select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={comboProgramme} onChange={e => setComboProgramme(e.target.value as ProgrammeCode)}>
+                      <option value="IJMB">IJMB</option>
+                      <option value="JUPEB">JUPEB</option>
+                    </select>
                   </div>
                   <div className="space-y-2">
                     <Label>Track</Label>

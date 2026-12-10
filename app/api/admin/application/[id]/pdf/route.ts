@@ -40,12 +40,18 @@ export async function GET(
   }
 
   try {
+    const { data: appRow } = await supabase
+      .from('applications')
+      .select('programme_code, application_number')
+      .eq('id', id)
+      .maybeSingle();
+    const prog = appRow?.programme_code || 'IJMB';
     const pdfBuffer = await generateApplicationPDF(id);
     return new NextResponse(pdfBuffer, {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="IJMB-Application-${id.split('-')[0].toUpperCase()}.pdf"`,
+        'Content-Disposition': `attachment; filename="${prog}-Application-${id.split('-')[0].toUpperCase()}.pdf"`,
         'Content-Length': pdfBuffer.length.toString(),
       },
     });

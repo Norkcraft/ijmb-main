@@ -9,6 +9,7 @@ import { Upload, CheckCircle, Loader2, Copy, Building2 } from 'lucide-react';
 interface BankTransferInfoProps {
   amount: number;
   paymentType: string;
+  programmeCode?: string;
   applicationId?: string;
   userId: string;
   disabled?: boolean;
@@ -26,6 +27,7 @@ const FEE_LABELS: Record<string, string> = {
 export default function BankTransferInfo({
   amount,
   paymentType,
+  programmeCode,
   applicationId,
   userId,
   disabled,
@@ -101,7 +103,7 @@ export default function BankTransferInfo({
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-3">
         <div className="flex items-center gap-2 text-blue-800 font-semibold text-sm mb-1">
           <Building2 size={16} />
-          Bank Transfer Details — {FEE_LABELS[paymentType] || paymentType}
+          Bank Transfer Details — {programmeCode ? `${programmeCode} ` : ''}{FEE_LABELS[paymentType] || paymentType}
         </div>
 
         <div className="space-y-2 text-sm">

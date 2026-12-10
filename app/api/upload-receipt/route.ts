@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendEmail } from '@/lib/resendClient';
 import { paymentConfirmationEmail } from '@/lib/emailTemplates';
+import { fetchExpectedFeeKobo } from '@/lib/feeResolver';
+import { normalizePaymentType } from '@/lib/paymentProcessing';
+import { getProgrammeMeta, normalizeProgrammeCode } from '@/lib/programmes';
 
 const ALLOWED_TYPES: Record<string, { magic: number[] | null }> = {
   'image/jpeg': { magic: [0xFF, 0xD8, 0xFF] },
@@ -51,12 +54,55 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    const paymentType = formData.get('payment_type') as string | null;
+    const rawPaymentType = formData.get('payment_type') as string | null;
     const applicationId = formData.get('application_id') as string | null;
     const amount = formData.get('amount') as string | null;
 
-    if (!file || !paymentType || !amount) {
+    if (!file || !rawPaymentType || !amount || !applicationId) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
+    }
+
+    const paymentType = normalizePaymentType(rawPaymentType);
+    if (!paymentType) {
+      return NextResponse.json({ message: 'Invalid payment type' }, { status: 400 });
+    }
+
+    const { data: app, error: appError } = await adminClient
+      .from('applications')
+      .select('id, user_id, programme_code, status, preferred_centre_id, assigned_centre_id, installments_allowed, tuition_amount_paid')
+      .eq('id', applicationId)
+      .maybeSingle();
+
+    if (appError || !app) {
+      return NextResponse.json({ message: 'Application not found' }, { status: 404 });
+    }
+    if (app.user_id !== user.id) {
+      return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    }
+
+    const programmeCode = normalizeProgrammeCode(app.programme_code);
+    const programmeMeta = getProgrammeMeta(programmeCode);
+    const centreId = app.assigned_centre_id || app.preferred_centre_id || null;
+    const expectedKobo = await fetchExpectedFeeKobo(adminClient, programmeCode, paymentType, centreId);
+    const expectedNaira = expectedKobo / 100;
+    const submittedNaira = parseFloat(amount);
+    const submittedKobo = Math.round(submittedNaira * 100);
+
+    if (!Number.isFinite(submittedNaira) || submittedKobo <= 0) {
+      return NextResponse.json({ message: 'Invalid payment amount' }, { status: 400 });
+    }
+
+    const isInstallmentValid =
+      paymentType === 'tuition_fee' &&
+      app.installments_allowed &&
+      submittedKobo <= expectedKobo &&
+      submittedKobo >= Math.round(expectedKobo / 2) - Math.round(Number(app.tuition_amount_paid || 0) * 100);
+
+    if (submittedKobo !== expectedKobo && !isInstallmentValid) {
+      return NextResponse.json(
+        { message: `Amount mismatch for ${programmeMeta.shortName} ${paymentType.replace('_', ' ')}` },
+        { status: 400 }
+      );
     }
 
     if (file.size > MAX_SIZE) {
@@ -97,13 +143,16 @@ export async function POST(request: NextRequest) {
     // Record payment as immediately confirmed
     const { error: payError } = await adminClient.from('payments').insert({
       user_id: user.id,
-      application_id: applicationId || null,
-      amount: parseFloat(amount),
+      application_id: applicationId,
+      amount: submittedNaira,
       reference: ref,
       type: paymentType,
+      fee_type: paymentType,
+      programme_code: programmeCode,
       status: 'success',
       metadata: {
         payment_type: paymentType,
+        programme_code: programmeCode,
         receipt_path: storagePath,
         manual: true,
       },
@@ -124,9 +173,12 @@ export async function POST(request: NextRequest) {
       } else if (paymentType === 'acceptance_fee') {
         updates.status = 'fees_pending';
       } else if (paymentType === 'tuition_fee') {
-        updates.tuition_payment_status = 'fully_paid';
-        updates.tuition_amount_paid = parseFloat(amount);
-        updates.status = 'active';
+        const totalPaid = Number(app.tuition_amount_paid || 0) + submittedNaira;
+        updates.tuition_amount_paid = totalPaid;
+        updates.tuition_payment_status = totalPaid >= expectedNaira ? 'fully_paid' : 'part_paid';
+        if (totalPaid >= expectedNaira) {
+          updates.status = 'active';
+        }
       } else if (paymentType === 'hostel_fee') {
         updates.hostel_fee_paid = true;
       } else if (paymentType === 'exam_fee') {
@@ -146,9 +198,10 @@ export async function POST(request: NextRequest) {
         .maybeSingle();
       const { html, subject } = paymentConfirmationEmail(
         studentProfile?.full_name || 'Student',
-        parseFloat(amount),
+        submittedNaira,
         ref,
         paymentType,
+        programmeCode,
       );
       await sendEmail({
         to: user.email,
@@ -169,22 +222,26 @@ export async function POST(request: NextRequest) {
         const name = profile?.full_name || 'Unknown';
         const phone = profile?.phone || 'N/A';
         const email = profile?.email || user.email || 'N/A';
-        const feeLabel = FEE_LABELS[paymentType!] || paymentType!;
-        const amountFormatted = `₦${parseFloat(amount!).toLocaleString()}`;
+        const feeLabel = `${programmeMeta.shortName} ${FEE_LABELS[paymentType!] || paymentType!}`;
+        const amountFormatted = `₦${submittedNaira.toLocaleString()}`;
         const receiptUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/student-documents/${storagePath}`;
         const paidAt = new Date().toLocaleString('en-NG', { timeZone: 'Africa/Lagos', dateStyle: 'full', timeStyle: 'short' });
 
         const html = `
           <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
             <div style="background:#006400;padding:24px 32px">
-              <img src="https://www.ijmb.info/ijmb-logo.jpeg" alt="IJMB" style="height:56px;border-radius:8px;display:block;margin:0 auto 10px"/>
-              <p style="color:#fff;text-align:center;margin:0;font-size:18px;font-weight:bold">New Payment Receipt Received</p>
+              <img src="${programmeMeta.logoUrl}" alt="${programmeMeta.shortName}" style="height:56px;border-radius:8px;display:block;margin:0 auto 10px"/>
+              <p style="color:#fff;text-align:center;margin:0;font-size:18px;font-weight:bold">New ${programmeMeta.shortName} Payment Receipt Received</p>
             </div>
 
             <div style="padding:28px 32px;background:#fff">
               <p style="color:#475569;margin:0 0 20px">A student has uploaded a bank transfer receipt. Details below:</p>
 
               <table style="width:100%;border-collapse:collapse;font-size:14px">
+                <tr style="border-bottom:1px solid #f1f5f9">
+                  <td style="padding:10px 8px;color:#64748b;width:40%">Programme</td>
+                  <td style="padding:10px 8px;font-weight:600;color:#1e293b">${esc(programmeMeta.shortName)}</td>
+                </tr>
                 <tr style="border-bottom:1px solid #f1f5f9">
                   <td style="padding:10px 8px;color:#64748b;width:40%">Student Name</td>
                   <td style="padding:10px 8px;font-weight:600;color:#1e293b">${esc(name)}</td>

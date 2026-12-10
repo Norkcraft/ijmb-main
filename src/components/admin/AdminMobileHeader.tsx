@@ -36,7 +36,16 @@ export const AdminMobileHeader = ({
 }: AdminMobileHeaderProps) => {
   const searchParams = useSearchParams();
   const currentTab = searchParams?.get('tab') || 'overview';
+  const currentProg = searchParams?.get('programme');
   const [signingOut, setSigningOut] = useState(false);
+
+  const buildHref = (id: string) => {
+    const params = new URLSearchParams();
+    if (id !== 'overview') params.set('tab', id);
+    if (currentProg) params.set('programme', currentProg);
+    const qs = params.toString();
+    return qs ? `/portal-admin?${qs}` : '/portal-admin';
+  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -50,9 +59,9 @@ export const AdminMobileHeader = ({
         style={{ background: 'hsl(145, 63%, 12%)' }}>
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-            <span className="text-white font-bold text-xs">IJ</span>
+            <span className="text-white font-bold text-xs">AD</span>
           </div>
-          <span className="text-white font-bold text-base">IJMB Admin</span>
+          <span className="text-white font-bold text-base">Admissions Admin</span>
         </div>
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -70,7 +79,7 @@ export const AdminMobileHeader = ({
             {sidebarItems.map((item) => {
               const isActive = item.id === currentTab;
               return (
-                <Link key={item.id} href={item.href} onClick={() => setIsMobileMenuOpen(false)}>
+                <Link key={item.id} href={buildHref(item.id)} onClick={() => setIsMobileMenuOpen(false)}>
                   <div className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-all ${
                     isActive ? 'bg-white/15 text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'
                   }`}>

@@ -1,3 +1,5 @@
+import { getProgrammeMeta, normalizeProgrammeCode, type ProgrammeCode } from './programmes';
+
 /** Escape user-supplied strings before embedding in HTML to prevent XSS */
 function esc(str: string | undefined | null): string {
   if (!str) return '';
@@ -17,6 +19,7 @@ export interface OLevelResult {
 }
 
 export interface ApplicationFormData {
+  programmeCode?: ProgrammeCode | string;
   applicationId: string;
   registrationDate: string;
   academicSession: string;
@@ -47,6 +50,9 @@ export interface ApplicationFormData {
 
 export const buildApplicationFormHTML = (data: ApplicationFormData): string => {
   const logoSrc = data.logoBase64 || '';
+  const programmeCode = normalizeProgrammeCode(data.programmeCode);
+  const programmeMeta = getProgrammeMeta(programmeCode);
+  const subtitleLine = programmeCode === 'IJMB' ? 'Permanent Secretary, ABU, Zaria' : 'Joint Universities Preliminary Examinations Board';
 
   /* ── Passport photo ───────────────────────────────────────────── */
   const passportHtml = data.passportPhotoBase64
@@ -88,7 +94,7 @@ export const buildApplicationFormHTML = (data: ApplicationFormData): string => {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>IJMB Registration Form ${esc(data.academicSession)}</title>
+<title>${esc(programmeMeta.shortName)} Registration Form ${esc(data.academicSession)}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -375,10 +381,10 @@ export const buildApplicationFormHTML = (data: ApplicationFormData): string => {
 
       <!-- Logo + title (center) -->
       <div class="header-center">
-        <img src="${logoSrc}" alt="IJMB">
-        <div style="text-align:center;font-weight:900;font-size:10px;text-transform:uppercase;line-height:1.2;margin-top:1px;">Interim Joint Matriculation Board</div>
-        <div style="text-align:center;font-size:8px;font-weight:bold;">(IJMB)</div>
-        <div style="text-align:center;font-size:7px;color:#555;">Permanent Secretary, ABU, Zaria</div>
+        <img src="${logoSrc}" alt="${esc(programmeMeta.shortName)}">
+        <div style="text-align:center;font-weight:900;font-size:10px;text-transform:uppercase;line-height:1.2;margin-top:1px;">${esc(programmeMeta.fullName)}</div>
+        <div style="text-align:center;font-size:8px;font-weight:bold;">(${esc(programmeMeta.shortName)})</div>
+        <div style="text-align:center;font-size:7px;color:#555;">${esc(subtitleLine)}</div>
         <div style="text-align:center;font-size:7px;color:#1a6b3a;font-weight:bold;">www.ijmb.info</div>
       </div>
 
@@ -583,7 +589,7 @@ export const buildApplicationFormHTML = (data: ApplicationFormData): string => {
 
     <!-- FOOTER -->
     <div class="footer">
-      <span class="website">www.ijmb.info &nbsp;&bull;&nbsp; IJMB Registration Form ${esc(data.academicSession)} &nbsp;&bull;&nbsp; Printed: ${printDate}</span>
+      <span class="website">www.ijmb.info &nbsp;&bull;&nbsp; ${esc(programmeMeta.shortName)} Registration Form ${esc(data.academicSession)} &nbsp;&bull;&nbsp; Printed: ${printDate}</span>
     </div>
 
   </div><!-- /content -->

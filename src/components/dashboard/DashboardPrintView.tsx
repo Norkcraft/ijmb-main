@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import Image from 'next/image';
-import ijmbLogo from '@/assets/ijmb-logo.jpeg';
+import { getProgrammeMeta, normalizeProgrammeCode } from '@/lib/programmes';
 
 interface DashboardPrintViewProps {
   application: any;
@@ -28,6 +27,8 @@ export const DashboardPrintView = ({
 }: DashboardPrintViewProps) => {
   const formFeeDisplay = `₦${formFee.toLocaleString()}`;
   const appDate = application?.created_at ? new Date(application.created_at).toLocaleDateString() : new Date().toLocaleDateString();
+  const programmeCode = normalizeProgrammeCode(application?.programme_code);
+  const programmeMeta = getProgrammeMeta(programmeCode);
 
   const [passportUrl, setPassportUrl] = useState<string | null>(null);
   const passportRef = useRef<HTMLImageElement>(null);
@@ -50,10 +51,10 @@ export const DashboardPrintView = ({
       {/* Header Section */}
       <div className="flex items-center justify-between border-b-2 border-black pb-6 mb-8">
         <div className="flex items-center gap-4">
-           <Image src={ijmbLogo} alt="IJMB Logo" width={64} height={64} className="rounded-full object-cover" />
+           <img src={programmeMeta.logoPath} alt={`${programmeMeta.shortName} Logo`} className="w-16 h-16 rounded-full object-cover" />
            <div>
              <h1 className="text-3xl font-bold uppercase tracking-tight text-gray-900">Official Application Record</h1>
-             <p className="text-sm font-medium text-gray-600 uppercase tracking-wider">Direct Entry Admission Programme</p>
+             <p className="text-sm font-medium text-gray-600 uppercase tracking-wider">{programmeMeta.shortName} &mdash; {programmeMeta.fullName}</p>
            </div>
         </div>
         <div className="text-right border-l-2 border-gray-200 pl-6">
@@ -124,6 +125,10 @@ export const DashboardPrintView = ({
             <section>
               <h2 className="text-sm font-bold uppercase tracking-widest text-gray-500 border-b border-gray-200 pb-2 mb-4">Programme Information</h2>
               <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
+                 <div>
+                   <p className="text-xs text-gray-500 uppercase">Programme</p>
+                   <p className="font-semibold">{programmeMeta.shortName} ({programmeMeta.fullName})</p>
+                 </div>
                  <div>
                    <p className="text-xs text-gray-500 uppercase">Centre of Choice</p>
                    <p className="font-semibold">{centres.find(c => c.id === application?.preferred_centre_id)?.name || '-'}, {centres.find(c => c.id === application?.preferred_centre_id)?.state || '-'}</p>

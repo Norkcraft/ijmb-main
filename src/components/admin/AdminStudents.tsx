@@ -6,6 +6,9 @@ import { useToast } from '@/hooks/use-toast';
 import { Search, ArrowUpRight, Users, GraduationCap, Clock, CheckCircle, XCircle, UserCheck, AlertTriangle, Mail, Send, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import SendEmailModal from './SendEmailModal';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { normalizeProgrammeCode } from '@/lib/programmes';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
 const STATUS_BADGE: Record<string, string> = {
   draft:           'bg-gray-100 text-gray-600',
@@ -47,6 +50,7 @@ type Student = {
   created_at: string;
   application: {
     id: string;
+    programme_code?: string;
     status: string;
     intended_course: string;
     form_fee_paid: boolean;
@@ -89,9 +93,10 @@ const FILTER_TABS = [
 
 interface AdminStudentsProps {
   onMount?: () => void;
+  programmeFilter?: AdminProgrammeFilter;
 }
 
-export default function AdminStudents({ onMount }: AdminStudentsProps) {
+export default function AdminStudents({ onMount, programmeFilter = 'ALL' }: AdminStudentsProps) {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -117,7 +122,7 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
       const ids = profiles.map(p => p.id);
       const { data: applications } = await supabase
         .from('applications')
-        .select('id, user_id, status, intended_course, form_fee_paid, application_number, created_at')
+        .select('id, user_id, programme_code, status, intended_course, form_fee_paid, application_number, created_at')
         .in('user_id', ids);
 
       const appMap: Record<string, any> = {};
@@ -136,15 +141,20 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
   const handleSendReminder = async (student: Student, reason: AttentionReason) => {
     setRemindingId(student.id);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/send-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-internal-secret': process.env.NEXT_PUBLIC_INTERNAL_API_SECRET || '',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
         body: JSON.stringify({
           type: REMINDER_TYPE[reason],
-          data: { fullName: student.full_name, email: student.email },
+          data: {
+            fullName: student.full_name,
+            email: student.email,
+            programme: student.application?.programme_code || 'IJMB',
+          },
         }),
       });
       const json = await res.json();
@@ -157,9 +167,13 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
     }
   };
 
-  const needsAttentionStudents = students.filter(s => getAttentionReason(s) !== null);
+  const scopedStudents = programmeFilter === 'ALL'
+    ? students
+    : students.filter(s => s.application && normalizeProgrammeCode(s.application.programme_code) === programmeFilter);
 
-  const filtered = students.filter(s => {
+  const needsAttentionStudents = scopedStudents.filter(s => getAttentionReason(s) !== null);
+
+  const filtered = scopedStudents.filter(s => {
     const matchSearch =
       !search ||
       s.full_name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -178,11 +192,11 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
   });
 
   const counts = {
-    all: students.length,
-    active: students.filter(s => s.application?.status === 'active').length,
-    admitted: students.filter(s => ['admitted', 'fees_pending'].includes(s.application?.status || '')).length,
-    review: students.filter(s => ['submitted', 'review'].includes(s.application?.status || '')).length,
-    rejected: students.filter(s => s.application?.status === 'rejected').length,
+    all: scopedStudents.length,
+    active: scopedStudents.filter(s => s.application?.status === 'active').length,
+    admitted: scopedStudents.filter(s => ['admitted', 'fees_pending'].includes(s.application?.status || '')).length,
+    review: scopedStudents.filter(s => ['submitted', 'review'].includes(s.application?.status || '')).length,
+    rejected: scopedStudents.filter(s => s.application?.status === 'rejected').length,
   };
 
   return (
@@ -194,7 +208,7 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
           <h2 className="font-bold text-lg flex items-center gap-2">
             <UserCheck size={18} className="text-primary" /> Registered Students
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">{students.length} total registered accounts</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{scopedStudents.length} registered accounts ({programmeFilter === 'ALL' ? 'All Programmes' : programmeFilter})</p>
         </div>
         {/* Search */}
         <div className="relative w-full sm:w-72">
@@ -221,7 +235,7 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
         >
           <Users size={14} /> All Students
           <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${viewMode === 'all' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'}`}>
-            {students.length}
+            {scopedStudents.length}
           </span>
         </button>
         <button
@@ -380,7 +394,10 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
                           {student.full_name?.[0]?.toUpperCase() || '?'}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-medium text-sm text-foreground truncate">{student.full_name || '—'}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-sm text-foreground truncate">{student.full_name || '—'}</p>
+                            {student.application && <ProgrammeBadge programme={student.application.programme_code} />}
+                          </div>
                           <p className="text-xs text-muted-foreground truncate">{student.phone || 'No phone'}</p>
                         </div>
                       </div>
@@ -420,7 +437,7 @@ export default function AdminStudents({ onMount }: AdminStudentsProps) {
               </div>
 
               <div className="px-5 py-3 border-t bg-muted/20 text-xs text-muted-foreground">
-                Showing {filtered.length} of {students.length} students
+                Showing {filtered.length} of {scopedStudents.length} students
               </div>
             </div>
           )}

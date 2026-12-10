@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { processVerifiedPayment } from '@/lib/paymentProcessing';
+import { processVerifiedPayment, verifyPaystackTransaction } from '@/lib/paymentProcessing';
 
 export async function GET() { return NextResponse.json({ message: 'Webhook endpoint active' }); }
 
@@ -15,8 +15,9 @@ export async function POST(request: NextRequest) {
   if (!valid) return NextResponse.json({ message: 'Invalid signature' }, { status: 401 });
   try {
     const event = JSON.parse(body);
+    console.info('[paystack-webhook] received', { event: event.event, reference: event.data?.reference });
     if (event.event !== 'charge.success') return NextResponse.json({ message: 'Event ignored' });
-    const result = await processVerifiedPayment(event.data);
+    const result = await processVerifiedPayment(await verifyPaystackTransaction(event.data?.reference));
     return NextResponse.json({ message: 'Payment synchronized', reference: result.reference });
   } catch (error: any) {
     console.error('[paystack-webhook] Processing failed:', error);

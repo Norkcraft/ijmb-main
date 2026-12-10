@@ -22,10 +22,11 @@ export function buildPaymentRecordsPDF(snapshot: PaymentSnapshot, logo: string, 
     const scale = Math.min(17 / image.width, 17 / image.height);
     doc.addImage(logo, 'JPEG', MARGIN, 8, image.width * scale, image.height * scale);
 
+    const headerBrand = snapshot.programme && snapshot.programme !== 'ALL' ? snapshot.programme : 'IJMB & JUPEB';
     doc.setTextColor(20, 66, 52);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(15);
-    doc.text('IJMB', 35, 13);
+    doc.text(headerBrand, 35, 13);
     doc.setFontSize(8.5);
     doc.text('Dynamic College of Advanced Studies', 35, 19);
     doc.setFontSize(14);
@@ -97,7 +98,7 @@ export function buildPaymentRecordsPDF(snapshot: PaymentSnapshot, logo: string, 
     doc.setTextColor(207, 232, 220);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.text(`STUDENT ${index + 1}`, MARGIN + 4, y + 5);
+    doc.text(`STUDENT ${index + 1}${group.programme ? ` · ${group.programme}` : ''}`, MARGIN + 4, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(11);
     doc.text(nameLines, MARGIN + 4, y + 10, { lineHeightFactor: 1.15 });
@@ -253,6 +254,7 @@ export function buildPaymentRecordsPDF(snapshot: PaymentSnapshot, logo: string, 
     doc.text('Successful totals exclude pending and failed transactions. Statuses are current at generation time.', MARGIN, 292);
     doc.text(`Page ${page} of ${pages}`, PAGE_WIDTH - MARGIN, 292, { align: 'right' });
   }
-  doc.setProperties({ title: 'IJMB Payment History Report', author: 'Dynamic College of Advanced Studies', subject: 'Grouped student payment records' });
+  const reportProgTitle = snapshot.programme && snapshot.programme !== 'ALL' ? snapshot.programme : 'IJMB & JUPEB';
+  doc.setProperties({ title: `${reportProgTitle} Payment History Report`, author: 'Dynamic College of Advanced Studies', subject: 'Grouped student payment records' });
   return doc;
 }

@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { Download, ExternalLink, FileText, Loader2, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
+import { normalizeProgrammeCode } from '@/lib/programmes';
 
 interface AdmittedDocument {
   id: string;
   title: string;
   description: string | null;
   category: string | null;
+  programme_code?: string | null;
   storage_path: string;
   original_filename: string;
   mime_type: string;
@@ -17,7 +19,7 @@ interface AdmittedDocument {
 }
 
 interface Props {
-  application: { status?: string } | null;
+  application: { status?: string; programme_code?: string | null } | null;
 }
 
 const ADMITTED_STATUSES = ['admitted', 'fees_pending', 'active'];
@@ -28,6 +30,7 @@ export function AdmittedStudentDocuments({ application }: Props) {
   const [loading, setLoading] = useState(false);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const isAdmitted = !!application?.status && ADMITTED_STATUSES.includes(application.status);
+  const programmeCode = normalizeProgrammeCode(application?.programme_code);
 
   useEffect(() => {
     if (!isAdmitted) return;
@@ -36,7 +39,7 @@ export function AdmittedStudentDocuments({ application }: Props) {
 
     supabase
       .from('admitted_student_documents')
-      .select('id,title,description,category,storage_path,original_filename,mime_type,file_size')
+      .select('id,title,description,category,programme_code,storage_path,original_filename,mime_type,file_size')
       .eq('is_published', true)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true })
@@ -45,13 +48,16 @@ export function AdmittedStudentDocuments({ application }: Props) {
         if (error) {
           toast({ title: 'Could not load school documents', description: error.message, variant: 'destructive' });
         } else {
-          setDocuments(data || []);
+          const filtered = (data || []).filter(
+            (doc: AdmittedDocument) => !doc.programme_code || doc.programme_code === programmeCode
+          );
+          setDocuments(filtered);
         }
         setLoading(false);
       });
 
     return () => { cancelled = true; };
-  }, [isAdmitted, toast]);
+  }, [isAdmitted, programmeCode, toast]);
 
   const openDocument = async (document: AdmittedDocument, download: boolean) => {
     setOpeningId(`${document.id}:${download ? 'download' : 'view'}`);

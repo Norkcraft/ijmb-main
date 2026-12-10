@@ -9,12 +9,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
 interface SchoolDocument {
   id: string;
   title: string;
   description: string | null;
   category: string | null;
+  programme_code?: string | null;
   storage_path: string;
   original_filename: string;
   mime_type: string;
@@ -44,7 +47,7 @@ function suggestedCategory(filename: string) {
   return 'Requirements';
 }
 
-export default function AdminAdmittedDocuments() {
+export default function AdminAdmittedDocuments({ programmeFilter = 'ALL' }: { programmeFilter?: AdminProgrammeFilter }) {
   const { toast } = useToast();
   const [documents, setDocuments] = useState<SchoolDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,9 +56,14 @@ export default function AdminAdmittedDocuments() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('School document');
+  const [programmeScope, setProgrammeScope] = useState<'ALL' | 'IJMB' | 'JUPEB'>(programmeFilter);
   const [published, setPublished] = useState(true);
   const [file, setFile] = useState<File | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editingId) setProgrammeScope(programmeFilter);
+  }, [programmeFilter, editingId]);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -76,6 +84,7 @@ export default function AdminAdmittedDocuments() {
     setTitle('');
     setDescription('');
     setCategory('School document');
+    setProgrammeScope(programmeFilter);
     setPublished(true);
     setFile(null);
   };
@@ -117,6 +126,7 @@ export default function AdminAdmittedDocuments() {
           title: title.trim(),
           description: description.trim() || null,
           category: category.trim() || null,
+          programme_code: programmeScope === 'ALL' ? null : programmeScope,
           is_published: published,
           ...(file ? {
             original_filename: file.name,
@@ -139,6 +149,7 @@ export default function AdminAdmittedDocuments() {
           title: title.trim(),
           description: description.trim() || null,
           category: category.trim() || null,
+          programme_code: programmeScope === 'ALL' ? null : programmeScope,
           storage_path: storagePath,
           original_filename: file.name,
           mime_type: 'application/pdf',
@@ -168,6 +179,7 @@ export default function AdminAdmittedDocuments() {
     setTitle(document.title);
     setDescription(document.description || '');
     setCategory(document.category || 'School document');
+    setProgrammeScope(document.programme_code === 'IJMB' || document.programme_code === 'JUPEB' ? document.programme_code : 'ALL');
     setPublished(document.is_published);
     setFile(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -267,7 +279,7 @@ export default function AdminAdmittedDocuments() {
           {editingId ? <Pencil size={17} className="text-primary" /> : <FilePlus2 size={17} className="text-primary" />}
           <h3 className="font-bold">{editingId ? 'Update document' : 'Add document'}</h3>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="school-document-title">Title</Label>
             <Input id="school-document-title" value={title} onChange={event => setTitle(event.target.value)} required />
@@ -275,6 +287,19 @@ export default function AdminAdmittedDocuments() {
           <div className="space-y-1.5">
             <Label htmlFor="school-document-category">Category</Label>
             <Input id="school-document-category" value={category} onChange={event => setCategory(event.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="school-document-programme">Programme Scope</Label>
+            <select
+              id="school-document-programme"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              value={programmeScope}
+              onChange={event => setProgrammeScope(event.target.value as AdminProgrammeFilter)}
+            >
+              <option value="ALL">All Programmes (IJMB &amp; JUPEB)</option>
+              <option value="IJMB">IJMB Only</option>
+              <option value="JUPEB">JUPEB Only</option>
+            </select>
           </div>
         </div>
         <div className="space-y-1.5">
@@ -308,7 +333,9 @@ export default function AdminAdmittedDocuments() {
         </div>
       ) : (
         <div className="space-y-3">
-          {documents.map(document => (
+          {documents
+            .filter(doc => programmeFilter === 'ALL' || !doc.programme_code || doc.programme_code === programmeFilter)
+            .map(document => (
             <div key={document.id} className="flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50">
                 <FileText size={19} className="text-red-600" />
@@ -316,6 +343,11 @@ export default function AdminAdmittedDocuments() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-semibold">{document.title}</p>
+                  {document.programme_code ? (
+                    <ProgrammeBadge programme={document.programme_code} />
+                  ) : (
+                    <Badge variant="outline">All Programmes</Badge>
+                  )}
                   <Badge variant={document.is_published ? 'default' : 'secondary'} className={document.is_published ? 'bg-green-600' : ''}>
                     {document.is_published ? 'Published' : 'Hidden'}
                   </Badge>

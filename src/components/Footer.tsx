@@ -17,17 +17,18 @@ const Footer = () => (
             </div>
           </div>
           <p className="max-w-sm text-sm leading-6 text-white/60">
-            Your trusted source for IJMB registration, requirements, and updates across Nigeria.
+            Your trusted source for IJMB &amp; JUPEB registration, requirements, and updates across Nigeria.
             Gain direct entry admission into 200 level without UTME.
           </p>
         </div>
         <div>
-          <h3 className="mb-5 font-heading text-sm font-extrabold uppercase tracking-[0.12em] text-white">Quick Links</h3>
+          <h3 className="mb-5 font-heading text-sm font-extrabold uppercase tracking-[0.12em] text-white">Programmes</h3>
           <ul className="space-y-3 text-sm">
             <li><Link href="/ijmb-registration" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">IJMB Registration</Link></li>
-            <li><Link href="/ijmb-admission-requirements" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">Admission Requirements</Link></li>
+            <li><Link href="/jupeb-registration" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">JUPEB Registration</Link></li>
             <li><Link href="/ijmb-fees" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">IJMB Fees</Link></li>
-            <li><Link href="/ijmb-centres-in-nigeria" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">Study Centres</Link></li>
+            <li><Link href="/jupeb-fees" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">JUPEB Fees</Link></li>
+            <li><Link href="/jupeb-centres-in-nigeria" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">JUPEB Centres (36 States)</Link></li>
             <li><Link href="/universities-accepting-ijmb" className="opacity-70 hover:opacity-100 hover:translate-x-1 inline-block transition-all">Accepting Universities</Link></li>
           </ul>
         </div>

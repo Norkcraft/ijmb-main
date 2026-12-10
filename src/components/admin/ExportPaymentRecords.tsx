@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { filterPaymentRecords, paymentLabels, type PaymentSnapshot } from '@/lib/paymentRecords';
@@ -8,10 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
-export default function ExportPaymentRecords({ search = '', feeType = '' }: { search?: string; feeType?: string }) {
+export default function ExportPaymentRecords({
+  search = '',
+  feeType = '',
+  programmeFilter = 'ALL',
+}: {
+  search?: string;
+  feeType?: string;
+  programmeFilter?: AdminProgrammeFilter;
+}) {
   const [open, setOpen] = useState(false);
   const [period, setPeriod] = useState('all');
+  const [exportProgramme, setExportProgramme] = useState<AdminProgrammeFilter>(programmeFilter);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [useFilters, setUseFilters] = useState(false);
@@ -21,11 +31,14 @@ export default function ExportPaymentRecords({ search = '', feeType = '' }: { se
   const invalid = period === 'custom' && (!start || !end || start > end);
   const hasFilters = Boolean(search.trim() || feeType);
 
+  useEffect(() => {
+    setExportProgramme(programmeFilter);
+  }, [programmeFilter]);
+
   async function generate() {
     if (inFlight.current || invalid) return;
     inFlight.current = true; setBusy(true); setError('');
     try {
-      // Load static resources first so the snapshot is taken immediately before PDF creation.
       const [{ buildPaymentRecordsPDF }, logoResponse] = await Promise.all([
         import('@/lib/paymentRecordsPDF'), fetch('/ijmb-logo.jpeg'),
       ]);
@@ -37,20 +50,43 @@ export default function ExportPaymentRecords({ search = '', feeType = '' }: { se
         reader.onerror = () => reject(new Error('Unable to read the institution logo.'));
         reader.readAsDataURL(blob);
       });
-      const { data, error: queryError } = await supabase.rpc('export_payment_records', {
-        period, start_date: period === 'custom' ? start : null, end_date: period === 'custom' ? end : null,
-      });
+      const rpcParams: Record<string, any> = {
+        period,
+        start_date: period === 'custom' ? start : null,
+        end_date: period === 'custom' ? end : null,
+      };
+      if (exportProgramme !== 'ALL') {
+        rpcParams.programme_filter = exportProgramme;
+      }
+      let { data, error: queryError } = await supabase.rpc('export_payment_records', rpcParams);
+      // Fallback if 4-arg RPC hasn't been deployed yet (before Part A migration)
+      if (queryError && exportProgramme !== 'ALL' && String(queryError.message || '').includes('programme_filter')) {
+        const fallbackRes = await supabase.rpc('export_payment_records', {
+          period,
+          start_date: period === 'custom' ? start : null,
+          end_date: period === 'custom' ? end : null,
+        });
+        data = fallbackRes.data;
+        queryError = fallbackRes.error;
+      }
       if (queryError) throw new Error('Unable to retrieve current payment records. Please try again or contact your administrator.');
       if (!data || !Array.isArray(data.records) || !data.generatedAt) throw new Error('The payment report could not be loaded. Please try again.');
-      const snapshot = data as PaymentSnapshot;
+      const snapshot = { ...(data as PaymentSnapshot), programme: exportProgramme };
       const applyFilters = useFilters && hasFilters;
-      snapshot.records = filterPaymentRecords(snapshot.records, applyFilters ? search : '', applyFilters ? feeType : '');
+      snapshot.records = filterPaymentRecords(
+        snapshot.records,
+        applyFilters ? search : '',
+        applyFilters ? feeType : '',
+        exportProgramme
+      );
       if (!snapshot.records.length) { setError('No payment records match this date range and selection. Choose a different range.'); return; }
+      const progLabel = exportProgramme === 'ALL' ? 'All Programmes' : exportProgramme;
       const scope = applyFilters
-        ? `Selection: ${feeType ? paymentLabels[feeType] || feeType : 'All payment types'}; search: ${search.trim() || 'None'}`
-        : 'Selection: All students and payment types';
+        ? `Programme: ${progLabel}; ${feeType ? paymentLabels[feeType] || feeType : 'All payment types'}; search: ${search.trim() || 'None'}`
+        : `Programme: ${progLabel}; All students and payment types`;
       const pdf = buildPaymentRecordsPDF(snapshot, logo, scope);
-      pdf.save(`IJMB-Payment-Records-${snapshot.generatedAt.replace(/[:.]/g, '-')}.pdf`);
+      const filePrefix = exportProgramme === 'ALL' ? 'Portal' : exportProgramme;
+      pdf.save(`${filePrefix}-Payment-Records-${snapshot.generatedAt.replace(/[:.]/g, '-')}.pdf`);
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to export payment records. Please try again.');
@@ -66,6 +102,20 @@ export default function ExportPaymentRecords({ search = '', feeType = '' }: { se
           <DialogDescription>Download a student-grouped PDF with intended centres, complete transaction histories, current statuses, and totals.</DialogDescription>
         </DialogHeader>
         <form onSubmit={event => { event.preventDefault(); void generate(); }} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="payment-export-programme">Programme</Label>
+            <select
+              id="payment-export-programme"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              value={exportProgramme}
+              disabled={busy}
+              onChange={e => { setExportProgramme(e.target.value as AdminProgrammeFilter); setError(''); }}
+            >
+              <option value="ALL">All Programmes (IJMB &amp; JUPEB)</option>
+              <option value="IJMB">IJMB Only</option>
+              <option value="JUPEB">JUPEB Only</option>
+            </select>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="payment-export-period">Payment date range</Label>
             <select id="payment-export-period" className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={period} disabled={busy} onChange={e => { setPeriod(e.target.value); setError(''); }}>

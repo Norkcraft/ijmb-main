@@ -34,7 +34,16 @@ interface AdminSidebarProps {
 export function AdminSidebar({ className, user, signOut, newNotifications, newStudentNotification }: AdminSidebarProps) {
   const searchParams = useSearchParams();
   const currentTab = searchParams?.get('tab') || 'overview';
+  const currentProg = searchParams?.get('programme');
   const [signingOut, setSigningOut] = useState(false);
+
+  const buildHref = (id: string) => {
+    const params = new URLSearchParams();
+    if (id !== 'overview') params.set('tab', id);
+    if (currentProg) params.set('programme', currentProg);
+    const qs = params.toString();
+    return qs ? `/portal-admin?${qs}` : '/portal-admin';
+  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -49,11 +58,11 @@ export function AdminSidebar({ className, user, signOut, newNotifications, newSt
       <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
-            <span className="text-white font-bold text-sm">IJ</span>
+            <span className="text-white font-bold text-sm">AD</span>
           </div>
           <div>
-            <p className="text-white font-bold text-sm leading-none">IJMB Admin</p>
-            <p className="text-white/50 text-[11px] mt-0.5">Portal Management</p>
+            <p className="text-white font-bold text-sm leading-none">Admissions Admin</p>
+            <p className="text-white/50 text-[11px] mt-0.5">IJMB &amp; JUPEB Portal</p>
           </div>
         </div>
         {newNotifications && (
@@ -66,7 +75,7 @@ export function AdminSidebar({ className, user, signOut, newNotifications, newSt
         {sidebarItems.map((item) => {
           const isActive = item.id === currentTab;
           return (
-            <Link key={item.id} href={item.href}>
+            <Link key={item.id} href={buildHref(item.id)}>
               <div className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer group",
                 isActive

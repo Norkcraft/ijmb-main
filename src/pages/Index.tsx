@@ -293,6 +293,72 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Two Programmes: IJMB & JUPEB */}
+      <section className="py-12 sm:py-16 bg-secondary/40 border-b border-border/60">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">Direct Entry Admissions {YEAR}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-3">
+              Choose Your A-Level Programme
+            </h2>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              Register for IJMB or JUPEB on one unified portal and secure 200-level Direct Entry admission without UTME.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="rounded-2xl border bg-card p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">IJMB Programme</span>
+                  <span className="text-sm font-bold text-primary">Form: ₦10,000</span>
+                </div>
+                <h3 className="font-heading text-2xl font-bold mb-2">Interim Joint Matriculation Board</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Moderated by ABU Zaria and accepted by over 200 universities nationwide. Ideal for candidates targeting federal, state, and private universities.
+                </p>
+                <ul className="space-y-2 text-sm text-foreground/80">
+                  <li className="flex items-center gap-2"><CheckCircle size={15} className="text-primary shrink-0" /> 10 Accredited Study Centres</li>
+                  <li className="flex items-center gap-2"><CheckCircle size={15} className="text-primary shrink-0" /> ₦350,000 Tuition · ₦30,000 Acceptance</li>
+                </ul>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/register?programme=ijmb" className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold cta-gradient text-accent-foreground">
+                  Apply for IJMB <ArrowRight size={15} />
+                </Link>
+                <Link href="/ijmb-registration" className="inline-flex items-center rounded-full border px-4 py-2.5 text-sm font-semibold hover:bg-secondary">
+                  Learn More
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-indigo-200 bg-card p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">JUPEB Programme</span>
+                  <span className="text-sm font-bold text-indigo-700">Form: ₦20,000</span>
+                </div>
+                <h3 className="font-heading text-2xl font-bold mb-2">Joint Universities Preliminary Examinations Board</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Nationally recognised A-Level Direct Entry pathway available across all 36 states of Nigeria and FCT Abuja.
+                </p>
+                <ul className="space-y-2 text-sm text-foreground/80">
+                  <li className="flex items-center gap-2"><CheckCircle size={15} className="text-indigo-600 shrink-0" /> All 36 States + FCT Abuja Covered</li>
+                  <li className="flex items-center gap-2"><CheckCircle size={15} className="text-indigo-600 shrink-0" /> ₦500,000 Tuition · ₦30,000 Acceptance</li>
+                </ul>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/register?programme=jupeb" className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold bg-indigo-700 text-white hover:bg-indigo-800 transition-colors">
+                  Apply for JUPEB <ArrowRight size={15} />
+                </Link>
+                <Link href="/jupeb-registration" className="inline-flex items-center rounded-full border px-4 py-2.5 text-sm font-semibold hover:bg-secondary">
+                  Learn More
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* What is IJMB */}
       <section className="section-padding">
         <div ref={whatIsRef} className="max-w-7xl mx-auto">

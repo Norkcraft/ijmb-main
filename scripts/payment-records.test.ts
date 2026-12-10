@@ -65,3 +65,14 @@ test('excludes the confirmed Nigeria-time second, including fractional seconds, 
   assert.equal(filterPaymentRecords([source[1]], source[1].reference, 'tuition_fee').length, 0);
   assert.deepEqual(paymentTotals(filterPaymentRecords([source[1], source[2]])), {students:0, payments:0, received:0});
 });
+
+test('filters payment records by programme (ALL, IJMB, JUPEB)', () => {
+  const mixed: PaymentRecord[] = [
+    { ...records[0], id: 'p1', programme: 'IJMB', amount: 10000 },
+    { ...records[1], id: 'p2', programme: 'JUPEB', amount: 20000 },
+    { ...records[2], id: 'p3', programme: undefined, amount: 10000 }, // legacy row defaults to IJMB
+  ];
+  assert.equal(filterPaymentRecords(mixed, '', '', 'ALL').length, 3);
+  assert.deepEqual(filterPaymentRecords(mixed, '', '', 'IJMB').map(r => r.id), ['p1', 'p3']);
+  assert.deepEqual(filterPaymentRecords(mixed, '', '', 'JUPEB').map(r => r.id), ['p2']);
+});

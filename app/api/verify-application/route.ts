@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
     .select(`
       id,
       application_number,
+      programme_code,
       surname,
       first_name,
       middle_name,
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     id: data.id,
     application_number: data.application_number,
+    programme_code: data.programme_code || 'IJMB',
     surname: data.surname,
     first_name: data.first_name,
     middle_name: data.middle_name,

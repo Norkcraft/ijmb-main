@@ -4,9 +4,13 @@ import Link from "next/link";
 
 const links = [
   { label: "IJMB Registration", href: "/ijmb-registration" },
+  { label: "JUPEB Registration", href: "/jupeb-registration" },
   { label: "IJMB Requirements", href: "/ijmb-admission-requirements" },
+  { label: "JUPEB Requirements", href: "/jupeb-admission-requirements" },
   { label: "IJMB Fees", href: "/ijmb-fees" },
-  { label: "Study Centres", href: "/ijmb-centres-in-nigeria" },
+  { label: "JUPEB Fees", href: "/jupeb-fees" },
+  { label: "IJMB Centres", href: "/ijmb-centres-in-nigeria" },
+  { label: "JUPEB Centres (36 States)", href: "/jupeb-centres-in-nigeria" },
   { label: "Accepting Universities", href: "/universities-accepting-ijmb" },
 ];
 

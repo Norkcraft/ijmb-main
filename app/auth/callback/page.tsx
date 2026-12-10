@@ -39,6 +39,22 @@ export default function AuthCallback() {
             email: user?.email,
             email_verified: true,
           });
+          const { data: existingApp } = await supabase
+            .from('applications')
+            .select('id')
+            .eq('user_id', userId)
+            .maybeSingle();
+          if (!existingApp) {
+            const prog = meta?.programme_code === 'JUPEB' ? 'JUPEB' : 'IJMB';
+            const { error: appErr } = await supabase.from('applications').insert({
+              user_id: userId,
+              status: 'draft',
+              programme_code: prog,
+            });
+            if (appErr && appErr.message?.includes('programme_code')) {
+              await supabase.from('applications').insert({ user_id: userId, status: 'draft' });
+            }
+          }
           router.replace('/dashboard');
         } else {
           // OAuth or missing data — needs to complete their profile

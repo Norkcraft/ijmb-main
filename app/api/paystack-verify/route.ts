@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
     const auth = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
     const { data: { user }, error } = await auth.auth.getUser(token);
     if (error || !user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    const { reference, applicationId, paymentType } = await request.json();
+    const { reference, applicationId, paymentType, programmeCode } = await request.json();
     if (!reference || typeof reference !== 'string') {
       return NextResponse.json({ message: 'Payment reference is required' }, { status: 400 });
     }
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
         transaction.customer.email.toLowerCase() !== user.email.toLowerCase()) {
       return NextResponse.json({ message: 'This payment belongs to another account' }, { status: 403 });
     }
-    const result = await processVerifiedPayment(transaction, { userId: user.id, applicationId, paymentType });
+    const result = await processVerifiedPayment(transaction, { userId: user.id, applicationId, paymentType, programmeCode });
     return NextResponse.json({ message: 'Payment verified and synchronized', ...result });
   } catch (error: any) {
     console.error('[paystack-verify] Error:', error);

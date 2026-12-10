@@ -20,6 +20,7 @@ import {
   OLevelResult 
 } from '@/types/application';
 import { Badge } from '@/components/ui/badge';
+import { getProgrammeMeta, normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
 
 // Schema Definition
 const formSchema = z.object({
@@ -53,6 +54,7 @@ const formSchema = z.object({
 
 interface ApplicationFormProps {
   application: any;
+  programmeCode?: ProgrammeCode;
   initialOlevels: any[];
   user: any;
   sessions: any[];
@@ -64,9 +66,11 @@ interface ApplicationFormProps {
   readOnly?: boolean;
 }
 
-export function ApplicationForm({ application, initialOlevels, user, sessions, centres, combos, onSave, onFileUpload, uploading, readOnly }: ApplicationFormProps) {
+export function ApplicationForm({ application, programmeCode, initialOlevels, user, sessions, centres, combos, onSave, onFileUpload, uploading, readOnly }: ApplicationFormProps) {
   const { toast } = useToast();
-  const stepKey = application?.id ? `ijmb-step-${application.id}` : null;
+  const activeProgramme = normalizeProgrammeCode(programmeCode || application?.programme_code);
+  const programmeMeta = getProgrammeMeta(activeProgramme);
+  const stepKey = application?.id ? `${activeProgramme.toLowerCase()}-step-${application.id}` : null;
   const [step, setStep] = useState(() => {
     if (typeof window !== 'undefined' && stepKey) {
       const saved = localStorage.getItem(stepKey);
@@ -78,7 +82,7 @@ export function ApplicationForm({ application, initialOlevels, user, sessions, c
   const [nextLoading, setNextLoading] = useState(false);
   
   // Extended State — seed from DB, fall back to localStorage if DB has none yet
-  const olevelsKey = application?.id ? `ijmb-olevels-${application.id}` : null;
+  const olevelsKey = application?.id ? `${activeProgramme.toLowerCase()}-olevels-${application.id}` : null;
   const [olevels, setOlevels] = useState<OLevelResult[]>(() => {
     if (initialOlevels && initialOlevels.length > 0) return initialOlevels;
     if (typeof window !== 'undefined' && olevelsKey) {
@@ -96,7 +100,7 @@ export function ApplicationForm({ application, initialOlevels, user, sessions, c
   const [newSubGrade, setNewSubGrade] = useState('');
 
   // Load any unsaved Step 2 draft from localStorage (DB takes priority if it has values)
-  const draftKey = application?.id ? `ijmb-draft-${application.id}` : null;
+  const draftKey = application?.id ? `${activeProgramme.toLowerCase()}-draft-${application.id}` : null;
   const getDraftDefaults = () => {
     if (typeof window !== 'undefined' && draftKey) {
       try {
@@ -164,6 +168,14 @@ export function ApplicationForm({ application, initialOlevels, user, sessions, c
       if (application.intended_course) setIntendedCourse(application.intended_course);
     }
   }, [application?.id]); // Only run when ID changes (new application loaded)
+
+  // Clear stale centre/combination/session if programme switches while in draft
+  useEffect(() => {
+    if (!application?.id) return;
+    if (!application.preferred_centre_id) form.setValue('preferred_centre_id', '');
+    if (!application.subject_combination_id) form.setValue('subject_combination_id', '');
+    if (!application.session_id) form.setValue('session_id', '');
+  }, [activeProgramme, application?.id, application?.preferred_centre_id, application?.subject_combination_id, application?.session_id]);
 
   useEffect(() => {
     if (initialOlevels && initialOlevels.length > 0) {
@@ -726,7 +738,7 @@ export function ApplicationForm({ application, initialOlevels, user, sessions, c
                           {UNIVERSITY_COURSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-muted-foreground">We will recommend IJMB subject combinations based on your choice.</p>
+                      <p className="text-xs text-muted-foreground">We will recommend {programmeMeta.shortName} subject combinations based on your choice.</p>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -734,8 +746,8 @@ export function ApplicationForm({ application, initialOlevels, user, sessions, c
 
                 <FormField control={form.control} name="subject_combination_id" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>IJMB Subject Combination</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={readOnly}>
+                    <FormLabel>{programmeMeta.shortName} Subject Combination</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value} disabled={readOnly}>
                       <FormControl><SelectTrigger><SelectValue placeholder="Select combination" /></SelectTrigger></FormControl>
                       <SelectContent>
                         {/* Recommended Section */}
@@ -771,7 +783,7 @@ export function ApplicationForm({ application, initialOlevels, user, sessions, c
                   <FormField control={form.control} name="session_id" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Academic Session</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={readOnly}>
+                      <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value} disabled={readOnly}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select session" /></SelectTrigger></FormControl>
                         <SelectContent>
                           {sessions.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>)}

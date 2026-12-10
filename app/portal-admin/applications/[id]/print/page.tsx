@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
-import Image from 'next/image';
-import ijmbLogo from '@/assets/ijmb-logo.jpeg';
+import { getProgrammeMeta, normalizeProgrammeCode } from '@/lib/programmes';
 
 export default function AdminApplicationPrint() {
   const params = useParams();
@@ -86,6 +85,8 @@ export default function AdminApplicationPrint() {
     : new Date().toLocaleDateString();
 
   const fullName = [data.surname, data.first_name, data.middle_name].filter(Boolean).join(' ') || data.profiles?.full_name || '—';
+  const programmeCode = normalizeProgrammeCode(data.programme_code);
+  const programmeMeta = getProgrammeMeta(programmeCode);
 
   return (
     <>
@@ -120,10 +121,10 @@ export default function AdminApplicationPrint() {
         {/* Header */}
         <div className="flex items-center justify-between border-b-2 border-black pb-6 mb-8">
           <div className="flex items-center gap-4">
-            <Image src={ijmbLogo} alt="IJMB Logo" width={64} height={64} className="rounded-full object-cover" />
+            <img src={programmeMeta.logoPath} alt={`${programmeMeta.shortName} Logo`} className="w-16 h-16 rounded-full object-cover" />
             <div>
               <h1 className="text-2xl font-bold uppercase tracking-tight">Official Application Record</h1>
-              <p className="text-sm font-medium text-gray-600 uppercase tracking-wider">Direct Entry Admission Programme</p>
+              <p className="text-sm font-medium text-gray-600 uppercase tracking-wider">{programmeMeta.shortName} &mdash; {programmeMeta.fullName}</p>
             </div>
           </div>
           <div className="text-right border-l-2 border-gray-200 pl-6">
@@ -164,6 +165,7 @@ export default function AdminApplicationPrint() {
             <section>
               <h2 className="text-xs font-bold uppercase tracking-widest text-gray-500 border-b border-gray-200 pb-2 mb-4">Programme Information</h2>
               <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
+                <div><p className="text-xs text-gray-500 uppercase">Programme</p><p className="font-semibold">{programmeMeta.shortName} ({programmeMeta.fullName})</p></div>
                 <div><p className="text-xs text-gray-500 uppercase">Centre of Choice</p><p className="font-semibold">{data.preferred_centre?.name || '—'}, {data.preferred_centre?.state || '—'}</p></div>
                 <div><p className="text-xs text-gray-500 uppercase">Course of Choice</p><p className="font-semibold">{data.intended_course || '—'}</p></div>
                 <div className="col-span-2"><p className="text-xs text-gray-500 uppercase">Subject Combination</p><p className="font-semibold">{data.subject_combo?.name || '—'}</p></div>

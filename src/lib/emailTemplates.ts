@@ -1,3 +1,5 @@
+import { getProgrammeMeta, normalizeProgrammeCode, type ProgrammeCode } from './programmes';
+
 /** Escape user-supplied strings before embedding in HTML email to prevent XSS */
 function esc(str: string | undefined | null): string {
   if (!str) return '';
@@ -10,32 +12,38 @@ function esc(str: string | undefined | null): string {
 }
 
 // Shared branding constants
-const LOGO = 'https://www.ijmb.info/ijmb-logo.jpeg';
 const SITE = 'https://www.ijmb.info';
 const SUPPORT_EMAIL = 'support@ijmb.info';
 const YEAR = new Date().getFullYear() + '/' + (new Date().getFullYear() + 1);
 const PRIMARY = '#006400';
-const GOLD = '#f5a623';
 
-const header = (title: string, subtitle?: string) => `
+const defaultFormFeeText = (programme: ProgrammeCode) =>
+  programme === 'JUPEB' ? '₦20,000' : '₦10,000';
+
+const header = (title: string, subtitle?: string, programme: ProgrammeCode = 'IJMB') => {
+  const meta = getProgrammeMeta(programme);
+  return `
   <div style="background:linear-gradient(135deg,#006400 0%,#004d00 100%);padding:40px 40px 32px;text-align:center">
-    <img src="${LOGO}" alt="IJMB" style="height:60px;width:60px;border-radius:12px;display:block;margin:0 auto 16px;object-fit:cover;border:3px solid rgba(255,255,255,0.2)"/>
+    <img src="${meta.logoUrl}" alt="${meta.shortName}" style="height:60px;width:60px;border-radius:12px;display:block;margin:0 auto 16px;object-fit:cover;border:3px solid rgba(255,255,255,0.2)"/>
     <h1 style="color:#ffffff;margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.3px;font-family:Georgia,serif">${title}</h1>
-    ${subtitle ? `<p style="color:rgba(255,255,255,0.75);margin:0;font-size:13px;letter-spacing:0.3px">${subtitle}</p>` : `<p style="color:rgba(255,255,255,0.6);margin:0;font-size:12px;letter-spacing:0.5px;text-transform:uppercase">IJMB Student Portal &mdash; ${YEAR}</p>`}
+    ${subtitle ? `<p style="color:rgba(255,255,255,0.75);margin:0;font-size:13px;letter-spacing:0.3px">${subtitle}</p>` : `<p style="color:rgba(255,255,255,0.6);margin:0;font-size:12px;letter-spacing:0.5px;text-transform:uppercase">${meta.shortName} Student Portal &mdash; ${YEAR}</p>`}
   </div>
 `;
+};
 
-const footer = () => `
+const footer = (programme: ProgrammeCode = 'IJMB') => {
+  const meta = getProgrammeMeta(programme);
+  return `
   <div style="background:#0a0a0a;padding:32px 40px;text-align:center">
-    <img src="${LOGO}" alt="IJMB" style="height:36px;width:36px;border-radius:8px;display:block;margin:0 auto 14px;opacity:0.85"/>
-    <p style="color:#ffffff;font-size:15px;font-weight:700;margin:0 0 2px;letter-spacing:-0.2px">Thanks for choosing IJMB.</p>
-    <p style="color:#f5a623;font-size:12px;font-weight:600;margin:0 0 16px;letter-spacing:0.5px;text-transform:uppercase">IJMB Support Group</p>
+    <img src="${meta.logoUrl}" alt="${meta.shortName}" style="height:36px;width:36px;border-radius:8px;display:block;margin:0 auto 14px;opacity:0.85"/>
+    <p style="color:#ffffff;font-size:15px;font-weight:700;margin:0 0 2px;letter-spacing:-0.2px">Thanks for choosing ${meta.shortName}.</p>
+    <p style="color:#f5a623;font-size:12px;font-weight:600;margin:0 0 16px;letter-spacing:0.5px;text-transform:uppercase">${meta.shortName} Support Group</p>
     <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:16px;margin-top:4px">
       <p style="color:#888;font-size:12px;margin:0 0 6px">
         Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:#f5a623;text-decoration:none;font-weight:600">${SUPPORT_EMAIL}</a>
       </p>
       <p style="color:#555;font-size:11px;margin:0">
-        &copy; ${new Date().getFullYear()} IJMB Info &nbsp;&middot;&nbsp;
+        &copy; ${new Date().getFullYear()} IJMB &amp; JUPEB Portal &nbsp;&middot;&nbsp;
         <a href="${SITE}" style="color:#555;text-decoration:none">ijmb.info</a>
         &nbsp;&middot;&nbsp;
         <a href="${SITE}/contact" style="color:#555;text-decoration:none">Contact Us</a>
@@ -43,8 +51,11 @@ const footer = () => `
     </div>
   </div>
 `;
+};
 
-const wrapper = (content: string) => `
+const wrapper = (content: string, programme: ProgrammeCode = 'IJMB') => {
+  const meta = getProgrammeMeta(programme);
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -56,9 +67,10 @@ const wrapper = (content: string) => `
   <div style="max-width:600px;margin:40px auto 40px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.10)">
     ${content}
   </div>
-  <p style="text-align:center;color:#aab;font-size:11px;margin:12px 0 32px">This email was sent by IJMB Portal. Please do not reply directly to this address.</p>
+  <p style="text-align:center;color:#aab;font-size:11px;margin:12px 0 32px">This email was sent by ${meta.shortName} Portal. Please do not reply directly to this address.</p>
 </body>
 </html>`;
+};
 
 const ctaButton = (text: string, href: string, color = PRIMARY) => `
   <div style="text-align:center;margin:32px 0 8px">
@@ -86,16 +98,20 @@ const divider = () => `<div style="height:1px;background:#f1f5f9;margin:24px 0">
 const badge = (text: string, color: string, bg: string) => `<span style="display:inline-block;background:${bg};color:${color};font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0.3px">${text}</span>`;
 
 // ─── 1. WELCOME / REGISTRATION ─────────────────────────────────────────────
-export function welcomeEmail(fullName: string, email: string) {
+export function welcomeEmail(fullName: string, email: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
+  const feeText = defaultFormFeeText(code);
   const body = `
-    ${header('Welcome to IJMB Portal', 'Your journey to Direct Entry starts here')}
+    ${header(`Welcome to ${meta.shortName} Portal`, 'Your journey to Direct Entry starts here', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 8px">Hi ${esc(fullName)}, welcome aboard!</p>
       <p style="color:#475569;font-size:15px;margin:0 0 24px;line-height:1.7">
-        Your IJMB Student Portal account has been created. You're now one step closer to gaining <strong style="color:#006400">Direct Entry into 200 Level</strong> at any Nigerian university &mdash; no UTME required.
+        Your ${meta.shortName} Student Portal account has been created. You're now one step closer to gaining <strong style="color:#006400">Direct Entry into 200 Level</strong> at any Nigerian university &mdash; no UTME required.
       </p>
 
       <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px 20px;margin-bottom:28px">
+        <p style="margin:0 0 4px;font-size:13px;color:#166534"><span style="font-weight:700">Programme:</span> ${meta.shortName} (${meta.fullName})</p>
         <p style="margin:0;font-size:13px;color:#166534"><span style="font-weight:700">Account Email:</span> ${esc(email)}</p>
       </div>
 
@@ -104,7 +120,7 @@ export function welcomeEmail(fullName: string, email: string) {
         ${[
           ['1', 'Log in to your dashboard'],
           ['2', 'Fill in your application form (takes ~10 minutes)'],
-          ['3', 'Pay the ₦10,000 registration form fee'],
+          ['3', `Pay the ${feeText} registration form fee`],
           ['4', 'Upload your O-Level result or awaiting slip'],
           ['5', 'Receive your admission letter and report to your centre'],
         ].map(([num, step]) => `
@@ -122,9 +138,9 @@ export function welcomeEmail(fullName: string, email: string) {
         Slots are limited &mdash; complete your application early to secure your place.
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: `Welcome to IJMB Portal, ${esc(fullName)}!` };
+  return { html: wrapper(body, code), subject: `Welcome to ${meta.shortName} Portal, ${esc(fullName)}!` };
 }
 
 // ─── 2. PAYMENT CONFIRMATION ───────────────────────────────────────────────
@@ -132,15 +148,18 @@ export function paymentConfirmationEmail(
   fullName: string,
   amount: number,
   reference: string,
-  paymentType: 'form_fee' | 'tuition' | 'hostel' | string
+  paymentType: 'form_fee' | 'tuition' | 'hostel' | string,
+  programme: string = 'IJMB'
 ) {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const isTuitionPayment = paymentType === 'tuition' || paymentType === 'tuition_fee';
-  const typeLabel = paymentType === 'form_fee' ? 'IJMB Registration Form Fee'
-    : isTuitionPayment ? 'IJMB Tuition Fee'
-    : paymentType === 'hostel' || paymentType === 'hostel_fee' ? 'IJMB Hostel Fee'
-    : paymentType === 'acceptance_fee' ? 'IJMB Acceptance Fee'
-    : paymentType === 'exam_fee' ? 'IJMB Examination Fee'
-    : 'Payment';
+  const typeLabel = paymentType === 'form_fee' ? `${meta.shortName} Registration Form Fee`
+    : isTuitionPayment ? `${meta.shortName} Tuition Fee`
+    : paymentType === 'hostel' || paymentType === 'hostel_fee' ? `${meta.shortName} Hostel Fee`
+    : paymentType === 'acceptance_fee' ? `${meta.shortName} Acceptance Fee`
+    : paymentType === 'exam_fee' ? `${meta.shortName} Examination Fee`
+    : `${meta.shortName} Payment`;
 
   const nextStep = paymentType === 'form_fee'
     ? 'Complete your application form and upload your documents on your dashboard.'
@@ -155,7 +174,7 @@ export function paymentConfirmationEmail(
   const ctaLabel = isTuitionPayment ? 'View My Documents' : 'View My Dashboard';
 
   const body = `
-    ${header('Payment Confirmed', 'Your payment has been received')}
+    ${header('Payment Confirmed', 'Your payment has been received', code)}
     <div style="padding:40px 40px 32px">
 
       <div style="text-align:center;margin-bottom:32px">
@@ -166,6 +185,7 @@ export function paymentConfirmationEmail(
 
       <div style="background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:24px">
         ${infoTable([
+          infoRow('Programme', meta.shortName),
           infoRow('Payment For', typeLabel),
           infoRow('Amount Paid', `<span style="color:#16a34a;font-size:15px">₦${amount.toLocaleString()}</span>`),
           infoRow('Reference', `<code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${esc(reference)}</code>`),
@@ -184,9 +204,9 @@ export function paymentConfirmationEmail(
         Save this email as your receipt &mdash; Ref: <strong>${esc(reference)}</strong>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: `Payment Confirmed — ${typeLabel} (₦${amount.toLocaleString()})` };
+  return { html: wrapper(body, code), subject: `Payment Confirmed — ${typeLabel} (₦${amount.toLocaleString()})` };
 }
 
 // ─── 3. APPLICATION SUBMITTED ──────────────────────────────────────────────
@@ -194,18 +214,22 @@ export function applicationSubmittedEmail(
   fullName: string,
   applicationId: string,
   centre: string,
-  subjects: string
+  subjects: string,
+  programme: string = 'IJMB'
 ) {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Application Submitted', `IJMB ${YEAR} Session`)}
+    ${header('Application Submitted', `${meta.shortName} ${YEAR} Session`, code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 8px">Application Received!</p>
       <p style="color:#475569;font-size:15px;margin:0 0 24px;line-height:1.7">
-        Hi <strong>${esc(fullName)}</strong>, your IJMB ${YEAR} application has been submitted and is now under review by our admissions team.
+        Hi <strong>${esc(fullName)}</strong>, your ${meta.shortName} ${YEAR} application has been submitted and is now under review by our admissions team.
       </p>
 
       <div style="background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:24px">
         ${infoTable([
+          infoRow('Programme', meta.shortName),
           infoRow('Application ID', `<code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${esc(applicationId)}</code>`),
           infoRow('Study Centre', esc(centre) || 'To be assigned'),
           infoRow('Subjects', esc(subjects) || 'As selected'),
@@ -236,11 +260,11 @@ export function applicationSubmittedEmail(
 
       ${ctaButton('Track My Application', `${SITE}/dashboard`)}
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
   return {
-    html: wrapper(body),
-    subject: `Application Submitted — ID: ${esc(applicationId)} | IJMB ${YEAR}`
+    html: wrapper(body, code),
+    subject: `Application Submitted — ID: ${esc(applicationId)} | ${meta.shortName} ${YEAR}`
   };
 }
 
@@ -250,26 +274,30 @@ export function admissionOfferEmail(
   applicationId: string,
   centre: string,
   resumptionDate: string,
-  subjects: string
+  subjects: string,
+  programme: string = 'IJMB'
 ) {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Congratulations — You\'ve Been Admitted!', `IJMB ${YEAR} Session`)}
+    ${header('Congratulations — You\'ve Been Admitted!', `${meta.shortName} ${YEAR} Session`, code)}
     <div style="padding:40px 40px 32px">
 
       <div style="text-align:center;margin-bottom:32px">
         <div style="font-size:56px;margin-bottom:8px">🎉</div>
         <p style="color:#006400;font-size:22px;font-weight:700;margin:0 0 6px">Congratulations, ${esc(fullName)}!</p>
-        <p style="color:#64748b;font-size:14px;margin:0">You have been offered admission into the IJMB Programme</p>
+        <p style="color:#64748b;font-size:14px;margin:0">You have been offered admission into the ${meta.shortName} Programme</p>
       </div>
 
       <div style="background:linear-gradient(135deg,#006400,#004d00);border-radius:12px;padding:20px 24px;margin-bottom:24px;text-align:center">
-        <p style="color:#ffd700;font-weight:700;font-size:18px;margin:0 0 4px;letter-spacing:-0.2px">IJMB ${YEAR} Session</p>
-        <p style="color:rgba(255,255,255,0.75);font-size:13px;margin:0">Interim Joint Matriculation Board &mdash; Direct Entry Programme</p>
+        <p style="color:#ffd700;font-weight:700;font-size:18px;margin:0 0 4px;letter-spacing:-0.2px">${meta.shortName} ${YEAR} Session</p>
+        <p style="color:rgba(255,255,255,0.75);font-size:13px;margin:0">${meta.fullName} &mdash; Direct Entry Programme</p>
       </div>
 
       <div style="background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:24px">
         ${infoTable([
           infoRow('Full Name', esc(fullName)),
+          infoRow('Programme', meta.shortName),
           infoRow('Application ID', `<code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${esc(applicationId)}</code>`),
           infoRow('Study Centre', esc(centre)),
           infoRow('Subject Combination', esc(subjects)),
@@ -300,25 +328,27 @@ export function admissionOfferEmail(
 
       ${ctaButton('View Letter & Accept Admission', `${SITE}/dashboard`)}
       <p style="color:#64748b;font-size:13px;text-align:center;margin-top:16px;line-height:1.7">
-        Upon completing IJMB, you qualify for <strong>Direct Entry into 200 Level</strong> at over 200 Nigerian universities &mdash; without UTME.
+        Upon completing ${meta.shortName}, you qualify for <strong>Direct Entry into 200 Level</strong> at Nigerian universities &mdash; without UTME.
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
   return {
-    html: wrapper(body),
-    subject: `🎉 Admission Offer — IJMB ${YEAR} | ${esc(fullName)}`
+    html: wrapper(body, code),
+    subject: `🎉 Admission Offer — ${meta.shortName} ${YEAR} | ${esc(fullName)}`
   };
 }
 
 // ─── ADMISSION ACCEPTANCE REMINDER ───────────────────────────────────────
-export function acceptanceFeeReminderEmail(fullName: string, applicationId: string) {
+export function acceptanceFeeReminderEmail(fullName: string, applicationId: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Accept Your IJMB Admission', 'Your admission offer is ready for confirmation')}
+    ${header(`Accept Your ${meta.shortName} Admission`, 'Your admission offer is ready for confirmation', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 12px">Hello ${esc(fullName)},</p>
       <p style="color:#475569;font-size:15px;line-height:1.8;margin:0 0 22px">
-        Congratulations again on your IJMB admission. Your offer is available, but your acceptance fee has not yet been recorded.
+        Congratulations again on your ${meta.shortName} admission. Your offer is available, but your acceptance fee has not yet been recorded.
       </p>
 
       <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:20px 24px;margin-bottom:22px">
@@ -340,29 +370,32 @@ export function acceptanceFeeReminderEmail(fullName: string, applicationId: stri
         If you have already paid and your dashboard has not updated, reply to this email with your payment reference.
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
 
   return {
-    html: wrapper(body),
-    subject: `Action required: accept your IJMB admission — ${esc(applicationId)}`,
+    html: wrapper(body, code),
+    subject: `Action required: accept your ${meta.shortName} admission — ${esc(applicationId)}`,
   };
 }
 
 // ─── 5. ADMISSION LETTER AVAILABLE ────────────────────────────────────────
-export function admissionLetterEmail(fullName: string, applicationId: string) {
+export function admissionLetterEmail(fullName: string, applicationId: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Your Admission Letter is Ready', 'Download it from your dashboard')}
+    ${header('Your Admission Letter is Ready', 'Download it from your dashboard', code)}
     <div style="padding:40px 40px 32px">
 
       <div style="text-align:center;margin-bottom:32px">
         <div style="font-size:56px;margin-bottom:8px">📄</div>
         <p style="color:#0f172a;font-size:20px;font-weight:700;margin:0 0 6px">Admission Letter Ready</p>
-        <p style="color:#64748b;font-size:14px;margin:0">Hi <strong>${esc(fullName)}</strong>, your letter has been uploaded and is available for download.</p>
+        <p style="color:#64748b;font-size:14px;margin:0">Hi <strong>${esc(fullName)}</strong>, your ${meta.shortName} letter has been uploaded and is available for download.</p>
       </div>
 
       <div style="background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:24px">
         ${infoTable([
+          infoRow('Programme', meta.shortName),
           infoRow('Application ID', `<code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${esc(applicationId)}</code>`),
           infoRow('Status', badge('✓ Letter Available', '#14532d', '#dcfce7')),
         ].join(''))}
@@ -375,22 +408,24 @@ export function admissionLetterEmail(fullName: string, applicationId: string) {
 
       ${ctaButton('Download My Admission Letter', `${SITE}/dashboard`)}
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
   return {
-    html: wrapper(body),
-    subject: `Your IJMB Admission Letter is Ready — ${esc(applicationId)}`
+    html: wrapper(body, code),
+    subject: `Your ${meta.shortName} Admission Letter is Ready — ${esc(applicationId)}`
   };
 }
 
 // ─── 6. PASSWORD RESET ────────────────────────────────────────────────────
-export function passwordResetEmail(resetLink: string) {
+export function passwordResetEmail(resetLink: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Reset Your Password', 'This link expires in 1 hour')}
+    ${header('Reset Your Password', 'This link expires in 1 hour', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 8px">Forgot your password?</p>
       <p style="color:#475569;font-size:15px;margin:0 0 28px;line-height:1.7">
-        We received a request to reset the password for your IJMB Student Portal account. Click the button below to set a new password.
+        We received a request to reset the password for your Student Portal account. Click the button below to set a new password.
       </p>
 
       ${ctaButton('Reset My Password', resetLink)}
@@ -407,19 +442,21 @@ export function passwordResetEmail(resetLink: string) {
         <a href="${resetLink}" style="color:#006400;font-size:11px;word-break:break-all">${resetLink}</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: 'Reset Your IJMB Portal Password' };
+  return { html: wrapper(body, code), subject: `Reset Your ${meta.shortName} Portal Password` };
 }
 
 // ─── 7. ACCOUNT UPDATE ───────────────────────────────────────────────────
-export function accountUpdateEmail(fullName: string, changeDescription: string) {
+export function accountUpdateEmail(fullName: string, changeDescription: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Account Updated', 'A change was made to your account')}
+    ${header('Account Updated', 'A change was made to your account', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 8px">Account Change Notification</p>
       <p style="color:#475569;font-size:15px;margin:0 0 24px;line-height:1.7">
-        Hi <strong>${esc(fullName)}</strong>, this is a notification that your IJMB Student Portal account was recently updated.
+        Hi <strong>${esc(fullName)}</strong>, this is a notification that your ${meta.shortName} Student Portal account was recently updated.
       </p>
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;margin-bottom:20px">
@@ -436,23 +473,26 @@ export function accountUpdateEmail(fullName: string, changeDescription: string) 
 
       ${ctaButton('Review My Account', `${SITE}/dashboard`)}
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: 'Your IJMB Portal Account Was Updated' };
+  return { html: wrapper(body, code), subject: `Your ${meta.shortName} Portal Account Was Updated` };
 }
 
 // ─── 8. ADMIN: NEW REGISTRATION NOTIFICATION ──────────────────────────────
-export function adminNewRegistrationEmail(fullName: string, email: string, phone: string) {
+export function adminNewRegistrationEmail(fullName: string, email: string, phone: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('New Student Registration', 'A new account was just created')}
+    ${header(`New ${meta.shortName} Student Registration`, 'A new account was just created', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 8px">New Student Registered</p>
       <p style="color:#475569;font-size:15px;margin:0 0 24px;line-height:1.7">
-        A new student has just created an account on the IJMB portal.
+        A new student has just created an account for the <strong>${meta.shortName}</strong> programme.
       </p>
 
       <div style="background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:24px">
         ${infoTable([
+          infoRow('Programme', meta.shortName),
           infoRow('Full Name', esc(fullName)),
           infoRow('Email', esc(email)),
           infoRow('Phone', esc(phone) || 'Not provided'),
@@ -462,32 +502,36 @@ export function adminNewRegistrationEmail(fullName: string, email: string, phone
 
       ${ctaButton('View in Admin Dashboard', `${SITE}/portal-admin?tab=students`)}
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: `New Registration: ${esc(fullName)}` };
+  return { html: wrapper(body, code), subject: `New ${meta.shortName} Registration: ${esc(fullName)}` };
 }
 
 // ─── 9. INCOMPLETE APPLICATION REMINDER ───────────────────────────────────
 export function incompleteApplicationReminderEmail(
   fullName: string,
-  type: 'no_application' | 'draft'
+  type: 'no_application' | 'draft',
+  programme: string = 'IJMB'
 ) {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
+  const feeText = defaultFormFeeText(code);
   const isNoApp = type === 'no_application';
   const statusLine = isNoApp
-    ? "You created your IJMB account but haven't started your application yet."
-    : "You started your IJMB application but haven't submitted it yet.";
+    ? `You created your ${meta.shortName} account but haven't started your application yet.`
+    : `You started your ${meta.shortName} application but haven't submitted it yet.`;
   const ctaLabel = isNoApp ? 'Start My Application' : 'Complete My Application';
 
   const body = `
-    ${header('Your IJMB Application is Waiting', `Don't miss your spot for ${YEAR}`)}
+    ${header(`Your ${meta.shortName} Application is Waiting`, `Don't miss your spot for ${YEAR}`, code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 8px">Hi ${esc(fullName)},</p>
       <p style="color:#475569;font-size:15px;margin:0 0 24px;line-height:1.7">
-        ${statusLine} Thousands of students are applying for the IJMB ${YEAR} session &mdash; <strong style="color:#006400">don't lose your place.</strong>
+        ${statusLine} Thousands of students are applying for the ${meta.shortName} ${YEAR} session &mdash; <strong style="color:#006400">don't lose your place.</strong>
       </p>
 
       <div style="background:linear-gradient(135deg,#006400,#004d00);border-radius:12px;padding:20px 24px;margin-bottom:28px;text-align:center">
-        <p style="color:#ffd700;font-weight:700;font-size:17px;margin:0 0 4px">IJMB ${YEAR} Session</p>
+        <p style="color:#ffd700;font-weight:700;font-size:17px;margin:0 0 4px">${meta.shortName} ${YEAR} Session</p>
         <p style="color:rgba(255,255,255,0.75);font-size:13px;margin:0">Complete your application to secure your admission</p>
       </div>
 
@@ -495,9 +539,9 @@ export function incompleteApplicationReminderEmail(
       <table style="width:100%;border-collapse:collapse;margin-bottom:28px">
         ${[
           ['Gain Direct Entry into 200 Level', 'Skip 100 Level and go straight into your second year at university'],
-          ['No UTME required', 'IJMB is fully recognised by JAMB as a Direct Entry qualification'],
-          ['200+ universities accept IJMB', 'Including University of Ibadan, OAU, UNILAG, ABU and many more'],
-          ['Flexible study centres nationwide', 'Study near you — centres in every major state'],
+          ['No UTME required', `${meta.shortName} is fully recognised by JAMB as a Direct Entry qualification`],
+          ['Widely accepted nationwide', `Recognised by federal, state, and private universities accepting ${meta.shortName}`],
+          ['Flexible study centres nationwide', 'Study near you — centres across major states'],
         ].map(([title, detail]) => `
           <tr>
             <td style="padding:8px 0;vertical-align:top;width:16px">
@@ -520,55 +564,60 @@ export function incompleteApplicationReminderEmail(
 
       ${ctaButton(ctaLabel, `${SITE}/dashboard`)}
       <p style="color:#94a3b8;font-size:12px;text-align:center;margin-top:16px">
-        The application takes about 10 minutes to complete. The registration fee is ₦10,000.
+        The application takes about 10 minutes to complete. The registration fee is ${feeText}.
       </p>
       ${divider()}
       <p style="color:#cbd5e1;font-size:11px;text-align:center;margin:0">
-        You're receiving this because you registered on the IJMB portal. If you no longer wish to apply, simply ignore this email.
+        You're receiving this because you registered on the ${meta.shortName} portal. If you no longer wish to apply, simply ignore this email.
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
   return {
-    html: wrapper(body),
-    subject: `Complete Your IJMB ${YEAR} Application — Slots Are Filling Up`
+    html: wrapper(body, code),
+    subject: `Complete Your ${meta.shortName} ${YEAR} Application — Slots Are Filling Up`
   };
 }
 
 // ─── 10. STAGE REMINDERS ───────────────────────────────────────────────────
 
-export function reminderNoApplicationEmail(fullName: string) {
+export function reminderNoApplicationEmail(fullName: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
+  const feeText = defaultFormFeeText(code);
   const body = `
-    ${header('Your IJMB Journey Awaits', 'You registered but haven\'t started your application yet')}
+    ${header(`Your ${meta.shortName} Journey Awaits`, 'You registered but haven\'t started your application yet', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 16px">Hi ${esc(fullName)},</p>
       <p style="color:#475569;font-size:15px;line-height:1.8;margin-bottom:20px">
-        You created your IJMB account but haven't started your application yet. Slots at our study centres are limited
+        You created your ${meta.shortName} account but haven't started your application yet. Slots at our study centres are limited
         and filling up fast for the <strong>${YEAR}</strong> session.
       </p>
       <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:20px 24px;margin-bottom:24px">
         <p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#166534">What happens when you apply:</p>
         <p style="margin:4px 0;font-size:13px;color:#166534">✓ Skip 100 level — enter university at 200 level directly</p>
-        <p style="margin:4px 0;font-size:13px;color:#166534">✓ Recognised by 40+ federal and state universities</p>
-        <p style="margin:4px 0;font-size:13px;color:#166534">✓ Registration form fee is just ₦10,000</p>
+        <p style="margin:4px 0;font-size:13px;color:#166534">✓ Recognised by federal, state, and private universities</p>
+        <p style="margin:4px 0;font-size:13px;color:#166534">✓ Registration form fee is ${feeText}</p>
       </div>
       ${ctaButton('Start My Application Now', `${SITE}/dashboard`)}
       <p style="color:#94a3b8;font-size:12px;text-align:center;margin-top:16px">
         Takes less than 10 minutes. Need help? Reply to this email or contact <a href="mailto:${SUPPORT_EMAIL}" style="color:#006400">${SUPPORT_EMAIL}</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: `${esc(fullName)}, your IJMB application is waiting — start today` };
+  return { html: wrapper(body, code), subject: `${esc(fullName)}, your ${meta.shortName} application is waiting — start today` };
 }
 
-export function reminderAbandonedDraftEmail(fullName: string) {
+export function reminderAbandonedDraftEmail(fullName: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Complete Your IJMB Application', 'You\'re almost there — don\'t lose your spot')}
+    ${header(`Complete Your ${meta.shortName} Application`, 'You\'re almost there — don\'t lose your spot', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 16px">Hi ${esc(fullName)},</p>
       <p style="color:#475569;font-size:15px;line-height:1.8;margin-bottom:20px">
-        You started your IJMB application but didn't finish it. Your draft is saved — log in now to pick up where you left off
+        You started your ${meta.shortName} application but didn't finish it. Your draft is saved — log in now to pick up where you left off
         and secure your place for the <strong>${YEAR}</strong> session before slots close.
       </p>
       <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:16px 20px;margin-bottom:24px">
@@ -582,23 +631,26 @@ export function reminderAbandonedDraftEmail(fullName: string) {
         Questions? Reply to this email or contact <a href="mailto:${SUPPORT_EMAIL}" style="color:#006400">${SUPPORT_EMAIL}</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: `${esc(fullName)}, complete your IJMB application — slots are filling up` };
+  return { html: wrapper(body, code), subject: `${esc(fullName)}, complete your ${meta.shortName} application — slots are filling up` };
 }
 
-export function reminderPaymentPendingEmail(fullName: string) {
+export function reminderPaymentPendingEmail(fullName: string, programme: string = 'IJMB', formFeeAmount?: number) {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
+  const feeText = formFeeAmount && formFeeAmount > 0 ? `₦${formFeeAmount.toLocaleString()}` : defaultFormFeeText(code);
   const body = `
-    ${header('Complete Your IJMB Payment', 'One step away from securing your place')}
+    ${header(`Complete Your ${meta.shortName} Payment`, 'One step away from securing your place', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 16px">Hi ${esc(fullName)},</p>
       <p style="color:#475569;font-size:15px;line-height:1.8;margin-bottom:20px">
-        Your IJMB application is ready — the only thing left is to complete your payment to confirm your place
+        Your ${meta.shortName} application is ready — the only thing left is to complete your payment to confirm your place
         for the <strong>${YEAR}</strong> session.
       </p>
       <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:20px 24px;margin-bottom:24px">
-        <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#166534">Registration Form Fee</p>
-        <p style="margin:0;font-size:28px;font-weight:800;color:#006400">₦10,000</p>
+        <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#166534">${meta.shortName} Registration Form Fee</p>
+        <p style="margin:0;font-size:28px;font-weight:800;color:#006400">${feeText}</p>
         <p style="margin:4px 0 0;font-size:12px;color:#166534">One-time payment to confirm your application</p>
       </div>
       <p style="color:#475569;font-size:14px;line-height:1.7;margin-bottom:24px">
@@ -609,31 +661,34 @@ export function reminderPaymentPendingEmail(fullName: string) {
         Need help? Contact us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#006400">${SUPPORT_EMAIL}</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: `Action needed: complete your IJMB payment, ${esc(fullName)}` };
+  return { html: wrapper(body, code), subject: `Action needed: complete your ${meta.shortName} payment, ${esc(fullName)}` };
 }
 
 // ─── 11. REJECTION NOTIFICATION ───────────────────────────────────────────
-export function rejectionEmail(fullName: string, applicationId: string) {
+export function rejectionEmail(fullName: string, applicationId: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Application Update', `IJMB ${YEAR} Session`)}
+    ${header('Application Update', `${meta.shortName} ${YEAR} Session`, code)}
     <div style="padding:40px 40px 32px">
 
       <div style="text-align:center;margin-bottom:32px">
         <div style="font-size:48px;margin-bottom:12px">📋</div>
         <p style="color:#0f172a;font-size:20px;font-weight:700;margin:0 0 6px">Dear ${esc(fullName)},</p>
-        <p style="color:#64748b;font-size:14px;margin:0">We have an update regarding your IJMB application.</p>
+        <p style="color:#64748b;font-size:14px;margin:0">We have an update regarding your ${meta.shortName} application.</p>
       </div>
 
       <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:20px 24px;margin-bottom:24px">
         <p style="margin:0;font-size:15px;color:#7f1d1d;line-height:1.8">
-          We regret to inform you that your application was not successful at this time. We appreciate the interest you showed in the IJMB programme.
+          We regret to inform you that your application was not successful at this time. We appreciate the interest you showed in the ${meta.shortName} programme.
         </p>
       </div>
 
       <div style="background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;margin-bottom:24px">
         ${infoTable([
+          infoRow('Programme', meta.shortName),
           infoRow('Application ID', `<code style="font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${esc(applicationId)}</code>`),
           infoRow('Status', badge('Application Closed', '#7f1d1d', '#fef2f2')),
         ].join(''))}
@@ -651,18 +706,20 @@ export function rejectionEmail(fullName: string, applicationId: string) {
         You can also reach us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#006400">${SUPPORT_EMAIL}</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
   return {
-    html: wrapper(body),
-    subject: `IJMB Application Update — ${esc(applicationId)}`
+    html: wrapper(body, code),
+    subject: `${meta.shortName} Application Update — ${esc(applicationId)}`
   };
 }
 
 // ─── 12. DOCUMENT REQUEST ─────────────────────────────────────────────────
-export function documentRequestEmail(studentName: string, message: string, dashboardUrl: string) {
+export function documentRequestEmail(studentName: string, message: string, dashboardUrl: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Document Upload Required', 'Action needed on your IJMB application')}
+    ${header('Document Upload Required', `Action needed on your ${meta.shortName} application`, code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 20px">Dear ${esc(studentName)},</p>
 
@@ -687,18 +744,20 @@ export function documentRequestEmail(studentName: string, message: string, dashb
         Questions? Reply to this email or contact <a href="mailto:${SUPPORT_EMAIL}" style="color:#006400">${SUPPORT_EMAIL}</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
   return {
-    html: wrapper(body),
-    subject: `Action Required: Upload Document for Your IJMB Application`
+    html: wrapper(body, code),
+    subject: `Action Required: Upload Document for Your ${meta.shortName} Application`
   };
 }
 
 // ─── 13. ADMIN: DIRECT MESSAGE TO STUDENT ─────────────────────────────────
-export function adminDirectMessageEmail(studentName: string, subject: string, message: string) {
+export function adminDirectMessageEmail(studentName: string, subject: string, message: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Message from IJMB', 'Official communication from the IJMB team')}
+    ${header(`Message from ${meta.shortName}`, `Official communication from the ${meta.shortName} team`, code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 20px">Dear ${esc(studentName)},</p>
 
@@ -712,19 +771,21 @@ export function adminDirectMessageEmail(studentName: string, subject: string, me
 
       ${ctaButton('Go to My Dashboard', `${SITE}/dashboard`)}
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: esc(subject) };
+  return { html: wrapper(body, code), subject: esc(subject) };
 }
 
-export function centreRemovedEmail(fullName: string, dashboardUrl: string) {
+export function centreRemovedEmail(fullName: string, dashboardUrl: string, programme: string = 'IJMB') {
+  const code = normalizeProgrammeCode(programme);
+  const meta = getProgrammeMeta(code);
   const body = `
-    ${header('Action Required: Select a New Study Centre', 'Your previously selected centre is no longer available')}
+    ${header('Action Required: Select a New Study Centre', 'Your previously selected centre is no longer available', code)}
     <div style="padding:40px 40px 32px">
       <p style="color:#0f172a;font-size:18px;font-weight:700;margin:0 0 20px">Dear ${esc(fullName)},</p>
 
       <p style="color:#475569;font-size:15px;line-height:1.7;margin-bottom:20px">
-        We're writing to let you know that the study centre you previously selected for your IJMB programme
+        We're writing to let you know that the study centre you previously selected for your ${meta.shortName} programme
         is no longer available.
       </p>
 
@@ -742,7 +803,7 @@ export function centreRemovedEmail(fullName: string, dashboardUrl: string) {
         <a href="https://wa.me/2348100000000" style="color:#006400">+234 810 000 0000</a>
       </p>
     </div>
-    ${footer()}
+    ${footer(code)}
   `;
-  return { html: wrapper(body), subject: 'Action Required — Please Select a New Study Centre' };
+  return { html: wrapper(body, code), subject: 'Action Required — Please Select a New Study Centre' };
 }

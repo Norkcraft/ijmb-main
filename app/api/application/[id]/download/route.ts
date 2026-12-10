@@ -35,7 +35,7 @@ export async function GET(
     // 2. Fetch application — verify ownership and payment
     const { data: application, error: appError } = await supabase
       .from('applications')
-      .select('id, user_id, form_fee_paid')
+      .select('id, user_id, form_fee_paid, programme_code')
       .eq('id', id)
       .single();
 
@@ -57,12 +57,14 @@ export async function GET(
     // 3. Generate the prefilled PDF with the candidate's own data
     const pdfBuffer = await generateApplicationPDF(id, token);
 
+    const prog = (application as any).programme_code || 'IJMB';
+
     // 4. Stream the PDF back as a download
     return new NextResponse(pdfBuffer, {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="IJMB-Application-Form.pdf"',
+        'Content-Disposition': `attachment; filename="${prog}-Application-Form.pdf"`,
         'Content-Length': pdfBuffer.length.toString(),
       },
     });

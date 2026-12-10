@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { generateQRCodeBase64 } from './generateQRCode';
 import { buildApplicationFormHTML } from './applicationFormTemplate';
 import { generateApplicationId } from './generateApplicationId';
+import { getProgrammeMeta, normalizeProgrammeCode } from './programmes';
 import fs from 'fs';
 import path from 'path';
 
@@ -32,7 +33,7 @@ export const generateApplicationPDF = async (applicationId: string, userToken?: 
     // 1. Fetch Application Data (flat columns only — no embedded joins to avoid PostgREST coercion errors)
     const { data: app, error: appError } = await supabase
       .from('applications')
-      .select('id, application_number, created_at, status, user_id, session_id, assigned_centre_id, preferred_centre_id, subject_combination_id, surname, first_name, middle_name, gender, date_of_birth, state_of_origin, lga, guardian_phone, residential_address, intended_course, passport_path, form_fee_paid')
+      .select('id, application_number, programme_code, created_at, status, user_id, session_id, assigned_centre_id, preferred_centre_id, subject_combination_id, surname, first_name, middle_name, gender, date_of_birth, state_of_origin, lga, guardian_phone, residential_address, intended_course, passport_path, form_fee_paid')
       .eq('id', applicationId)
       .single();
 
@@ -70,13 +71,18 @@ export const generateApplicationPDF = async (applicationId: string, userToken?: 
     const olevelRows = olevelRes.data as any;
     const feePayment = paymentRes.data as any;
 
+    const programmeCode = normalizeProgrammeCode(appData.programme_code);
+    const programmeMeta = getProgrammeMeta(programmeCode);
+
     // 2. Load logo (sync, fast), fetch passport photo and generate QR in parallel
     let logoBase64 = '';
     try {
-      const logoPath = path.resolve(process.cwd(), 'public', 'ijmb-logo.jpeg');
+      const relLogo = programmeMeta.logoPath.replace(/^\/+/, '');
+      const logoPath = path.resolve(process.cwd(), 'public', relLogo);
       if (fs.existsSync(logoPath)) {
         const logoBuffer = fs.readFileSync(logoPath);
-        logoBase64 = `data:image/jpeg;base64,${logoBuffer.toString('base64')}`;
+        const ext = path.extname(logoPath).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+        logoBase64 = `data:${ext};base64,${logoBuffer.toString('base64')}`;
       } else {
         const fallbackPath = path.resolve(process.cwd(), 'public', 'placeholder.svg');
         if (fs.existsSync(fallbackPath)) {
@@ -110,6 +116,7 @@ export const generateApplicationPDF = async (applicationId: string, userToken?: 
     // 6. Build HTML
     const sc = subjectCombo;
     const htmlContent = buildApplicationFormHTML({
+      programmeCode,
       applicationId: displayId,
       registrationDate: new Date(appData.created_at).toLocaleDateString('en-GB', {
         day: '2-digit', month: 'long', year: 'numeric'

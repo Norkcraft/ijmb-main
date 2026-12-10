@@ -8,7 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
-import { Search, Users, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { Search, Users, Clock, CheckCircle, XCircle, Download } from 'lucide-react';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { normalizeProgrammeCode } from '@/lib/programmes';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -22,15 +25,24 @@ const STATUS_COLORS: Record<string, string> = {
   rejected: 'bg-red-100 text-red-800',
 };
 
-export default function AdminApplications() {
+interface Props {
+  programmeFilter?: AdminProgrammeFilter;
+}
+
+export default function AdminApplications({ programmeFilter = 'ALL' }: Props) {
   const [applications, setApplications] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
   const [centres, setCentres] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [filterProgramme, setFilterProgramme] = useState<string>(programmeFilter === 'ALL' ? '' : programmeFilter);
   const [filterStatus, setFilterStatus] = useState('');
   const [filterSession, setFilterSession] = useState('');
   const [filterCentre, setFilterCentre] = useState('');
+
+  useEffect(() => {
+    setFilterProgramme(programmeFilter === 'ALL' ? '' : programmeFilter);
+  }, [programmeFilter]);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -54,7 +66,11 @@ export default function AdminApplications() {
     fetchAll();
   }, []);
 
-  const filtered = applications.filter(app => {
+  const scopedByProgramme = filterProgramme
+    ? applications.filter(app => normalizeProgrammeCode(app.programme_code) === filterProgramme)
+    : applications;
+
+  const filtered = scopedByProgramme.filter(app => {
     if (filterStatus && app.status !== filterStatus) return false;
     if (filterSession && app.session_id !== filterSession) return false;
     if (filterCentre && app.preferred_centre_id !== filterCentre) return false;
@@ -68,11 +84,49 @@ export default function AdminApplications() {
     return true;
   });
 
-  // Stats
-  const total = applications.length;
-  const pending = applications.filter(a => ['review', 'submitted', 'payment_completed'].includes(a.status)).length;
-  const admitted = applications.filter(a => ['admitted', 'fees_pending', 'active'].includes(a.status)).length;
-  const rejected = applications.filter(a => a.status === 'rejected').length;
+  const exportCsv = () => {
+    const headers = [
+      'Application Number', 'Programme', 'Student Name', 'Email', 'Phone',
+      'Intended Course', 'Preferred Centre', 'Assigned Centre', 'Session',
+      'Form Fee Paid', 'Tuition Status', 'Status', 'Created At'
+    ];
+    const escCsv = (val: unknown) => {
+      const s = String(val ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = filtered.map(app => [
+      app.application_number || app.id.split('-')[0].toUpperCase(),
+      normalizeProgrammeCode(app.programme_code),
+      app.surname ? `${app.surname} ${app.first_name || ''} ${app.middle_name || ''}`.trim() : (app.profiles?.full_name || ''),
+      app.profiles?.email || '',
+      app.guardian_phone || app.profiles?.phone || '',
+      app.intended_course || '',
+      app.preferred_centre?.name || '',
+      app.assigned_centre?.name || '',
+      app.session?.name || '',
+      app.form_fee_paid ? 'Yes' : 'No',
+      app.tuition_payment_status || 'unpaid',
+      app.status || '',
+      app.created_at ? new Date(app.created_at).toISOString() : '',
+    ]);
+    const csv = [headers.map(escCsv).join(','), ...rows.map(r => r.map(escCsv).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const progSlug = filterProgramme || 'ALL';
+    a.download = `Applicants-${progSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Stats scoped to active programme filter
+  const total = scopedByProgramme.length;
+  const pending = scopedByProgramme.filter(a => ['review', 'submitted', 'payment_completed'].includes(a.status)).length;
+  const admitted = scopedByProgramme.filter(a => ['admitted', 'fees_pending', 'active'].includes(a.status)).length;
+  const rejected = scopedByProgramme.filter(a => a.status === 'rejected').length;
 
   if (loading) return <div className="p-4 text-center">Loading applications...</div>;
 
@@ -103,11 +157,16 @@ export default function AdminApplications() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3 top-3 text-muted-foreground" />
-          <Input placeholder="Search name or phone..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input placeholder="Search name, phone or App ID..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
+        <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={filterProgramme} onChange={e => setFilterProgramme(e.target.value)}>
+          <option value="">All Programmes</option>
+          <option value="IJMB">IJMB</option>
+          <option value="JUPEB">JUPEB</option>
+        </select>
         <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">All Status</option>
           <option value="draft">Registration Started</option>
@@ -128,6 +187,9 @@ export default function AdminApplications() {
           <option value="">All Centres</option>
           {centres.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
+        <Button type="button" variant="outline" onClick={exportCsv} disabled={filtered.length === 0}>
+          <Download size={14} className="mr-1.5" /> Export CSV
+        </Button>
       </div>
 
       {/* Table */}
@@ -138,6 +200,7 @@ export default function AdminApplications() {
               <TableHeader>
                 <TableRow>
                   <TableHead>App ID</TableHead>
+                  <TableHead>Programme</TableHead>
                   <TableHead>Student</TableHead>
                   <TableHead className="hidden sm:table-cell">Email</TableHead>
                   <TableHead className="hidden sm:table-cell">Phone</TableHead>
@@ -151,11 +214,12 @@ export default function AdminApplications() {
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-8">No applications found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={11} className="text-center text-muted-foreground py-8">No applications found.</TableCell></TableRow>
                 ) : (
                   filtered.map(app => (
                     <TableRow key={app.id}>
                       <TableCell className="font-mono text-xs">{app.application_number || app.id.split('-')[0].toUpperCase()}</TableCell>
+                      <TableCell><ProgrammeBadge programme={app.programme_code} /></TableCell>
                       <TableCell className="font-medium">{app.surname ? `${app.surname} ${app.first_name}` : (app.profiles?.full_name || '—')}</TableCell>
                       <TableCell className="text-sm hidden sm:table-cell">{app.profiles?.email || '—'}</TableCell>
                       <TableCell className="hidden sm:table-cell">{app.guardian_phone || app.profiles?.phone || '—'}</TableCell>

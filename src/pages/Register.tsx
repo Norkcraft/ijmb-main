@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from "next/link";
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import SEOHead from '@/components/SEOHead';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,15 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Loader2 } from 'lucide-react';
+import { ProgrammeSelector, type ProgrammeAvailability } from '@/components/ProgrammeSelector';
+import { DEFAULT_PROGRAMME, getProgrammeMeta, parseProgrammeParam, type ProgrammeCode } from '@/lib/programmes';
 
 const Register = () => {
+  const searchParams = useSearchParams();
+  const initialProg = parseProgrammeParam(searchParams?.get('programme')) ?? DEFAULT_PROGRAMME;
+
+  const [programme, setProgramme] = useState<ProgrammeCode>(initialProg);
+  const [availability, setAvailability] = useState<Partial<Record<ProgrammeCode, ProgrammeAvailability>>>({});
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [countryCode, setCountryCode] = useState('+234');
@@ -24,6 +31,41 @@ const Register = () => {
   const { toast } = useToast();
   const { user, profile } = useAuth();
   const router = useRouter();
+
+  useEffect(() => {
+    const paramProg = parseProgrammeParam(searchParams?.get('programme'));
+    if (paramProg) setProgramme(paramProg);
+  }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      supabase.from('programmes').select('code, active'),
+      supabase.from('fees').select('programme_code, name, amount').eq('name', 'form_fee'),
+    ]).then(([progRes, feeRes]) => {
+      if (cancelled) return;
+      const map: Partial<Record<ProgrammeCode, ProgrammeAvailability>> = {};
+      const feeRows = feeRes.data || [];
+      const progRows = progRes.data || [];
+
+      (['IJMB', 'JUPEB'] as ProgrammeCode[]).forEach((code) => {
+        const progRow = progRows.find((p: any) => p.code === code);
+        const feeRow = feeRows.find((f: any) => (f.programme_code || 'IJMB') === code);
+        const formFee = feeRow?.amount ? Number(feeRow.amount) : null;
+        // Before migration Part B activates JUPEB, keep IJMB active as fallback if programmes table is missing
+        const active = progRow ? Boolean(progRow.active) : code === 'IJMB';
+        map[code] = { code, active, formFee };
+      });
+      setAvailability(map);
+
+      // If requested query param programme is currently inactive, fall back to first active programme
+      const selectedInfo = map[initialProg];
+      if (selectedInfo && !selectedInfo.active && map.IJMB?.active) {
+        setProgramme('IJMB');
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [initialProg]);
 
   if (user) {
     const isAdmin = profile?.role && ['super_admin', 'admin', 'coordinator'].includes(profile.role);
@@ -35,6 +77,7 @@ const Register = () => {
     e.preventDefault();
     setLoading(true);
 
+    const selectedMeta = getProgrammeMeta(programme);
     const digitsOnly = phone.replace(/\D/g, '').replace(/^0+/, '');
 
     // Validate phone length per country code
@@ -75,7 +118,7 @@ const Register = () => {
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
-        data: { full_name: fullName, phone: fullPhone },
+        data: { full_name: fullName, phone: fullPhone, programme_code: programme },
       },
     });
 
@@ -110,11 +153,20 @@ const Register = () => {
         email,
       });
 
-      // ── 5. Pre-create application so dashboard goes straight to payment ──
-      await supabase.from('applications').insert({
+      // ── 5. Pre-create application with chosen programme ──
+      const appPayload: Record<string, any> = {
         user_id: data.user.id,
-        status: 'payment_pending',
-      });
+        status: 'draft',
+        programme_code: programme,
+      };
+      const { error: appInsertErr } = await supabase.from('applications').insert(appPayload);
+      if (appInsertErr && appInsertErr.message?.includes('programme_code')) {
+        // Fallback if Part A migration hasn't run yet (preserves IJMB)
+        await supabase.from('applications').insert({
+          user_id: data.user.id,
+          status: 'draft',
+        });
+      }
 
       const emailHeaders = {
         'Content-Type': 'application/json',
@@ -127,7 +179,7 @@ const Register = () => {
         headers: emailHeaders,
         body: JSON.stringify({
           type: 'welcome',
-          data: { fullName, email },
+          data: { fullName, email, programme: selectedMeta.code },
         }),
       }).catch(() => {});
 
@@ -137,7 +189,7 @@ const Register = () => {
         headers: emailHeaders,
         body: JSON.stringify({
           type: 'admin_new_registration',
-          data: { fullName, email, phone: fullPhone },
+          data: { fullName, email, phone: fullPhone, programme: selectedMeta.code },
         }),
       }).catch(() => {});
     }
@@ -148,19 +200,28 @@ const Register = () => {
 
   return (
     <>
-      <SEOHead title="Register for IJMB – Create Account" description="Create your IJMB student account to begin your admission process." canonical="https://www.ijmb.info/register" />
+      <SEOHead title="Register for IJMB or JUPEB – Create Account" description="Create your student account and select IJMB or JUPEB to begin your 200-level Direct Entry admission process." canonical="https://www.ijmb.info/register" />
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Register' }]} />
       <section className="section-padding min-h-[60vh] flex items-center justify-center">
-        <Card className="w-full max-w-md">
+        <Card className="w-full max-w-lg">
           <CardHeader className="text-center">
             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
               <UserPlus className="text-primary" size={28} />
             </div>
             <CardTitle className="font-heading">Create Your Account</CardTitle>
-            <CardDescription>Register to start your IJMB admission journey</CardDescription>
+            <CardDescription>Choose your programme and register to start your Direct Entry journey</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleRegister} className="space-y-4">
+              <div className="space-y-2">
+                <Label>Select Academic Programme</Label>
+                <ProgrammeSelector
+                  value={programme}
+                  onChange={setProgramme}
+                  availability={availability}
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="John Doe" required />
@@ -197,7 +258,7 @@ const Register = () => {
                 <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" minLength={6} required />
               </div>
               <Button type="submit" className="w-full cta-gradient" disabled={loading}>
-                {loading ? <><Loader2 className="animate-spin mr-2" size={16} /> Creating Account...</> : 'Create Account'}
+                {loading ? <><Loader2 className="animate-spin mr-2" size={16} /> Creating Account...</> : `Continue with ${programme}`}
               </Button>
               <p className="text-center text-sm text-muted-foreground">
                 Already have an account? <Link href="/login" className="text-primary hover:underline">Login</Link>

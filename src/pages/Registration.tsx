@@ -133,7 +133,7 @@ const Registration = () => (
                   The {YEAR} IJMB registration is open. Secure your spot now.
                 </p>
                 <Link
-                  href="/register"
+                  href="/register?programme=ijmb"
                   className="block w-full text-center px-6 py-3 font-bold rounded-lg cta-gradient text-accent-foreground hover:opacity-90 transition-opacity"
                 >
                   Apply Now <ArrowRight size={16} className="inline ml-1" />

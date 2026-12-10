@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, Printer, ArrowLeft } from 'lucide-react';
+import { getProgrammeMeta, normalizeProgrammeCode } from '@/lib/programmes';
 
 export default function AdmissionLetterPage() {
   const params = useParams();
@@ -99,6 +100,9 @@ export default function AdmissionLetterPage() {
 
   const fullName = [data.surname, data.first_name, data.middle_name].filter(Boolean).join(' ').toUpperCase();
   const regNumber = data.application_number || data.id.split('-')[0].toUpperCase();
+  const programmeCode = normalizeProgrammeCode(data.programme_code);
+  const programmeMeta = getProgrammeMeta(programmeCode);
+  const sessionName = data.session?.name || `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`;
   const dob = data.date_of_birth
     ? new Date(data.date_of_birth).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     : '—';
@@ -131,7 +135,7 @@ export default function AdmissionLetterPage() {
           {/* Watermark */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
             <img
-              src="/ijmb-logo.jpeg"
+              src={programmeMeta.logoPath}
               alt=""
               className="w-[340px] h-[340px] object-contain opacity-[0.06]"
             />
@@ -141,16 +145,16 @@ export default function AdmissionLetterPage() {
 
             {/* Header with logo */}
             <div className="flex items-center justify-center gap-4 border-b-2 border-green-800 pb-3 mb-4">
-              <img src="/ijmb-logo.jpeg" alt="IJMB Logo" className="w-14 h-14 object-contain" />
+              <img src={programmeMeta.logoPath} alt={`${programmeMeta.shortName} Logo`} className="w-14 h-14 object-contain" />
               <div className="text-center">
                 <h1 className="text-lg font-bold tracking-wide text-green-900 leading-tight">
                   DYNAMIC COLLEGE OF ADVANCED STUDIES
                 </h1>
                 <p className="text-[10px] text-gray-500 tracking-widest uppercase">
-                  Interim Joint Matriculation Board (IJMB) Programme
+                  {programmeMeta.fullName} ({programmeMeta.shortName}) Programme
                 </p>
               </div>
-              <img src="/ijmb-logo.jpeg" alt="IJMB Logo" className="w-14 h-14 object-contain" />
+              <img src={programmeMeta.logoPath} alt={`${programmeMeta.shortName} Logo`} className="w-14 h-14 object-contain" />
             </div>
 
             {/* Date */}
@@ -180,7 +184,7 @@ export default function AdmissionLetterPage() {
                   <span className="font-bold">Reg. Number:</span>
                   <span className="font-mono font-bold">{regNumber}</span>
                   <span className="font-bold">Programme:</span>
-                  <span>INTERIM JOINT MATRICULATION BOARD - IJMB</span>
+                  <span>{programmeMeta.fullName.toUpperCase()} - {programmeMeta.shortName}</span>
                   <span className="font-bold">Intended Course:</span>
                   <span>{data.intended_course || '—'}</span>
                   <span className="font-bold">Subject Combination:</span>
@@ -192,7 +196,7 @@ export default function AdmissionLetterPage() {
             {/* Title */}
             <div className="text-center mb-3">
               <h2 className="text-[12.5px] font-bold uppercase underline decoration-1 underline-offset-2">
-                Provisional Letter of Admission to Dynamic College of Advanced Studies for the 2026/2027 Academic Session
+                Provisional Letter of Admission to Dynamic College of Advanced Studies for the {sessionName} Academic Session
               </h2>
             </div>
 
@@ -202,13 +206,13 @@ export default function AdmissionLetterPage() {
                 I am pleased to inform you that you have been offered{' '}
                 <strong>PROVISIONAL ADMISSION</strong> to{' '}
                 <strong>DYNAMIC COLLEGE OF ADVANCED STUDIES</strong> to undertake the{' '}
-                <strong>INTERIM JOINT MATRICULATION BOARD - IJMB PROGRAM</strong> with the following details:
+                <strong>{programmeMeta.fullName.toUpperCase()} - {programmeMeta.shortName} PROGRAM</strong> with the following details:
               </p>
 
               <div className="pl-5 space-y-0.5">
-                <p><strong>Programme:</strong> INTERIM JOINT MATRICULATION BOARD - IJMB</p>
-                <p><strong>Award:</strong> IJMB ADVANCED LEVEL CERTIFICATE</p>
-                <p><strong>Duration of Programme:</strong> 1 ACADEMIC YEAR</p>
+                <p><strong>Programme:</strong> {programmeMeta.fullName.toUpperCase()} - {programmeMeta.shortName}</p>
+                <p><strong>Award:</strong> {programmeMeta.awardTitle.toUpperCase()}</p>
+                <p><strong>Duration of Programme:</strong> {programmeMeta.duration.toUpperCase()}</p>
               </div>
 
               <p>

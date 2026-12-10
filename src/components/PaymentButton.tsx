@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePaystackPayment } from 'react-paystack';
 import { CreditCard, Lock, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabaseClient';
+import { normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
 
 interface PaymentButtonProps {
   email: string;
@@ -13,14 +14,35 @@ interface PaymentButtonProps {
   userId: string;
   applicationId?: string;
   paymentType: string;
+  programmeCode?: ProgrammeCode | string;
   disabled?: boolean;
   label?: string;
   variant?: 'default' | 'outline';
 }
 
-const PaymentButton = ({ email, amount, onSuccess, userId, applicationId, paymentType, disabled, label, variant = 'default' }: PaymentButtonProps) => {
+const PaymentButton = ({ email, amount, onSuccess, userId, applicationId, paymentType, programmeCode, disabled, label, variant = 'default' }: PaymentButtonProps) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const resolvedProgramme = normalizeProgrammeCode(programmeCode);
+
+  const pendingKey = `paystack-pending:${userId}:${applicationId}:${resolvedProgramme}:${paymentType}`;
+  const [pendingReference, setPendingReference] = useState<string | null>(null);
+  useEffect(() => { setPendingReference(localStorage.getItem(pendingKey)); }, [pendingKey]);
+
+  const verifyReference = async (reference: string) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error('Please sign in again to check this payment.');
+    const response = await fetch('/api/paystack-verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ reference, applicationId, paymentType, programmeCode: resolvedProgramme }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Verification is pending');
+    localStorage.removeItem(pendingKey);
+    setPendingReference(null);
+    await onSuccess({ reference: result.reference, paymentType: result.paymentType, amount: result.amount });
+  };
 
   const isTestMode = process.env.NEXT_PUBLIC_PAYMENT_MODE === 'test';
   const publicKey = isTestMode
@@ -35,8 +57,10 @@ const PaymentButton = ({ email, amount, onSuccess, userId, applicationId, paymen
       user_id: userId,
       application_id: applicationId,
       payment_type: paymentType,
+      programme_code: resolvedProgramme,
       custom_fields: [
         { display_name: 'Payment Type', variable_name: 'payment_type', value: paymentType },
+        { display_name: 'Programme', variable_name: 'programme_code', value: resolvedProgramme },
         { display_name: 'Application ID', variable_name: 'application_id', value: applicationId ?? '' },
       ],
     },
@@ -44,104 +68,54 @@ const PaymentButton = ({ email, amount, onSuccess, userId, applicationId, paymen
 
   const initializePayment = usePaystackPayment(config);
 
-  const handlePayment = () => {
-    if (disabled || loading) return;
-
+  const handlePayment = async () => {
+    if (disabled || loading || !applicationId) return;
+    if (pendingReference) {
+      setLoading(true);
+      try { await verifyReference(pendingReference); }
+      catch (error: any) { toast({ title: 'Payment confirmation pending', description: `${error.message}. Do not pay again. Reference: ${pendingReference}`, variant: 'destructive' }); }
+      finally { setLoading(false); }
+      return;
+    }
+    // Check the database immediately before opening checkout.
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Please sign in again');
+      const check = await fetch('/api/paystack-reconcile', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } });
+      const result = await check.json();
+      if (!check.ok || result.failed || result.hasMore) throw new Error('Payment checks are incomplete');
+    } catch {
+      setLoading(false);
+      toast({ title: 'Unable to confirm previous payments', description: 'Please retry the status check. If already charged, do not pay again.', variant: 'destructive' });
+      return;
+    }
+    const { data: app, error } = await supabase.from('applications').select('form_fee_paid,hostel_fee_paid,exam_fee_paid,tuition_payment_status').eq('id', applicationId).single();
+    if (error) { setLoading(false); toast({ title: 'Unable to check payment status', description: 'Please retry. If already charged, do not pay again.', variant: 'destructive' }); return; }
+    const alreadyPaid = (paymentType === 'form_fee' && app.form_fee_paid) || (paymentType === 'hostel_fee' && app.hostel_fee_paid) || (paymentType === 'exam_fee' && app.exam_fee_paid) || (paymentType === 'tuition_fee' && app.tuition_payment_status === 'fully_paid');
+    if (alreadyPaid) { setLoading(false); toast({ title: 'This fee is already paid', description: 'Refresh your dashboard to continue.' }); return; }
+    const { data: receipts, error: receiptsError } = await supabase.from('payments').select('reference,metadata,type,fee_type')
+      .eq('application_id', applicationId).eq('user_id', userId).eq('status', 'success');
+    if (receiptsError) { setLoading(false); return; }
+    const prior = receipts?.find(p => (p.metadata?.payment_type || p.fee_type || p.type) === paymentType);
+    if (prior && paymentType !== 'tuition_fee') {
+      setLoading(false);
+      toast({ title: 'This fee is already paid', description: 'Refresh your dashboard to continue.' });
+      return;
+    }
     initializePayment({
-      onSuccess: async (reference: any) => {
-        setLoading(true);
+      onSuccess: async (result: any) => {
         try {
-          if (reference.status && reference.status !== 'success') {
-            toast({ title: 'Payment Failed', description: 'Transaction was not successful.', variant: 'destructive' });
-            return;
-          }
-
-          const { data: { session } } = await supabase.auth.getSession();
-          if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
-          const verification = await fetch('/api/paystack-verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ reference: reference.reference, applicationId, paymentType }),
-          });
-          const result = await verification.json();
-          if (!verification.ok) throw new Error(result?.message || 'Payment verification failed');
-          toast({ title: 'Payment Successful!', description: `Reference: ${reference.reference}` });
-          await onSuccess({ reference: reference.reference, paymentType, amount });
-          return;
-
-          // Guard 1: check this reference hasn't already been recorded
-          const { data: existing } = await supabase
-            .from('payments')
-            .select('id')
-            .eq('reference', reference.reference)
-            .maybeSingle();
-
-          if (existing) {
-            // Already saved — just trigger the success callback so the UI updates
-            toast({ title: 'Payment already recorded', description: `Reference: ${reference.reference}` });
-            await onSuccess({ reference: reference.reference, paymentType, amount });
-            return;
-          }
-
-          // Guard 2: check the fee isn't already marked as paid on the application
-          if (applicationId) {
-            const { data: app } = await supabase
-              .from('applications')
-              .select('form_fee_paid, tuition_payment_status, hostel_fee_paid')
-              .eq('id', applicationId)
-              .maybeSingle();
-
-            const alreadyPaid =
-              (paymentType === 'form_fee' && app?.form_fee_paid) ||
-              (paymentType === 'tuition_fee' && app?.tuition_payment_status === 'fully_paid') ||
-              (paymentType === 'hostel_fee' && app?.hostel_fee_paid);
-
-            if (alreadyPaid) {
-              toast({ title: 'Already paid', description: 'This fee has already been recorded on your account.' });
-              await onSuccess({ reference: reference.reference, paymentType, amount });
-              return;
-            }
-          }
-
-          const { error } = await supabase.from('payments').insert({
-            user_id: userId,
-            application_id: applicationId,
-            amount: amount,
-            reference: reference.reference,
-            type: paymentType,
-            status: 'success',
-            metadata: { ...reference, payment_type: paymentType },
-          });
-
-          if (error) {
-            console.error('Payment DB Insert Error:', error);
-            toast({
-              title: 'Payment recorded on Paystack but not saved locally',
-              description: `Contact support with reference: ${reference.reference}`,
-              variant: 'destructive',
-            });
-          } else {
-            toast({ title: 'Payment Successful!', description: `Reference: ${reference.reference}` });
-          }
-
-          await onSuccess({ reference: reference.reference, paymentType, amount });
-        } catch (err: any) {
-          console.error('Payment recording error:', err);
-          toast({
-            title: 'Payment may have succeeded',
-            description: `Contact support if charged. Ref: ${reference?.reference ?? 'unknown'}`,
-            variant: 'destructive',
-          });
-          if (reference?.reference) {
-            await onSuccess({ reference: reference.reference, paymentType, amount });
-          }
-        } finally {
-          setLoading(false);
-        }
+          if (!result?.reference) throw new Error('Missing transaction reference');
+          localStorage.setItem(pendingKey, result.reference);
+          setPendingReference(result.reference);
+          await verifyReference(result.reference);
+        } catch (error: any) {
+          console.error('[payment-confirmation]', error.message);
+          toast({ title: 'Payment confirmation pending', description: `Do not pay again. Use Check payment status to retry. Reference: ${result?.reference || 'Contact support'}`, variant: 'destructive' });
+        } finally { setLoading(false); }
       },
-      onClose: () => {
-        toast({ title: 'Payment Cancelled', description: 'You closed the payment window.', variant: 'destructive' });
-      },
+      onClose: () => { setLoading(false); toast({ title: 'Payment window closed', description: 'If you completed payment, your dashboard will update after confirmation.' }); },
     });
   };
 
@@ -181,7 +155,7 @@ const PaymentButton = ({ email, amount, onSuccess, userId, applicationId, paymen
       ) : (
         <CreditCard size={18} />
       )}
-      <span>{loading ? 'Processing...' : (label ?? `Pay ₦${amount.toLocaleString()} Now`)}</span>
+      <span>{loading ? 'Processing...' : (pendingReference ? 'Check payment status' : label ?? `Pay ₦${amount.toLocaleString()} Now`)}</span>
       {!loading && isTestMode && <span className="ml-auto text-xs font-bold bg-yellow-400 text-yellow-900 px-1.5 py-0.5 rounded">TEST</span>}
       {!loading && !isOutline && !isTestMode && <Lock size={14} className="ml-auto opacity-70" />}
     </button>

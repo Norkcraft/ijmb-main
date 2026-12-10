@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import SEOHead from '@/components/SEOHead';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -213,6 +215,7 @@ const AdminApplicationDetail = () => {
           centre: centreName,
           resumptionDate: 'As communicated by your centre',
           subjects: app.subject_combo?.name || 'As selected',
+          programme: app.programme_code || 'IJMB',
         }, toast);
       }
 
@@ -221,6 +224,7 @@ const AdminApplicationDetail = () => {
           email: studentEmail,
           fullName: studentName,
           applicationId: appId,
+          programme: app.programme_code || 'IJMB',
         }, toast);
       }
     } catch (err: any) {
@@ -249,7 +253,7 @@ const AdminApplicationDetail = () => {
       const a = document.createElement('a');
       a.href = url;
       const appId = app.application_number || app.id.split('-')[0].toUpperCase();
-      a.download = `IJMB-Application-${appId}.pdf`;
+      a.download = `${app.programme_code || 'IJMB'}-Application-${appId}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -297,6 +301,7 @@ const AdminApplicationDetail = () => {
           email: studentEmail,
           studentName,
           message: `Your uploaded document was rejected. Reason: ${reason}\n\nPlease log in and upload a new version.`,
+          programme: app?.programme_code || 'IJMB',
         }, toast);
       }
     }
@@ -330,6 +335,7 @@ const AdminApplicationDetail = () => {
           email: app.profiles.email,
           fullName: app.first_name ? `${app.first_name} ${app.surname}` : (app.profiles.full_name || 'Student'),
           changeDescription: `Your passport photograph was rejected. Reason: ${finalMsg}. Please log in and re-upload a new photo.`,
+          programme: app.programme_code || 'IJMB',
         }, toast);
       }
     } catch (err: any) {
@@ -366,6 +372,7 @@ const AdminApplicationDetail = () => {
           email: app.profiles.email,
           fullName: app.first_name ? `${app.first_name} ${app.surname}` : (app.profiles.full_name || 'Student'),
           changeDescription: `Your O-Level result was rejected. Reason: ${finalMsg}. Please log in and re-upload a clear copy of your result.`,
+          programme: app.programme_code || 'IJMB',
         }, toast);
       }
     } catch (err: any) {
@@ -404,6 +411,7 @@ const AdminApplicationDetail = () => {
           email: studentEmail,
           studentName,
           message: docRequestMsg.trim(),
+          programme: app.programme_code || 'IJMB',
         }, toast);
       }
     } catch (err: any) {
@@ -453,6 +461,7 @@ const AdminApplicationDetail = () => {
           email: studentEmail,
           fullName: studentName,
           applicationId: appId,
+          programme: app.programme_code || 'IJMB',
         }, toast);
       }
     } catch (err: any) {
@@ -515,7 +524,10 @@ const AdminApplicationDetail = () => {
             <ArrowLeft size={15} className="mr-1" /> Back
           </Button>
           <div className="text-right">
-            <p className="font-semibold text-sm">{fullName}</p>
+            <div className="flex items-center justify-end gap-2">
+              <ProgrammeBadge programme={app.programme_code} />
+              <p className="font-semibold text-sm">{fullName}</p>
+            </div>
             <p className="text-xs text-muted-foreground font-mono">{appId}</p>
           </div>
         </div>
@@ -546,8 +558,35 @@ const AdminApplicationDetail = () => {
 
             {/* Programme */}
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-base">Programme</CardTitle></CardHeader>
+              <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                <CardTitle className="text-base">Programme</CardTitle>
+                <ProgrammeBadge programme={app.programme_code} showFullName />
+              </CardHeader>
               <CardContent className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                {!app.form_fee_paid && ['draft', 'payment_pending'].includes(app.status) && (
+                  <div className="col-span-2 flex items-center justify-between gap-3 rounded-lg bg-muted/40 border p-2.5">
+                    <span className="text-xs text-muted-foreground">Switch Programme (unpaid draft only)</span>
+                    <select
+                      className="h-8 rounded-md border border-input bg-background px-2 text-xs font-semibold"
+                      value={normalizeProgrammeCode(app.programme_code)}
+                      onChange={async (e) => {
+                        const nextProg = e.target.value as ProgrammeCode;
+                        const { error } = await supabase
+                          .from('applications')
+                          .update({ programme_code: nextProg, preferred_centre_id: null, subject_combination_id: null, updated_at: new Date().toISOString() })
+                          .eq('id', app.id);
+                        if (error) toast({ title: 'Error', description: error.message, variant: 'destructive' });
+                        else {
+                          setApp((prev: any) => ({ ...prev, programme_code: nextProg }));
+                          toast({ title: `Programme updated to ${nextProg}` });
+                        }
+                      }}
+                    >
+                      <option value="IJMB">IJMB</option>
+                      <option value="JUPEB">JUPEB</option>
+                    </select>
+                  </div>
+                )}
                 <Info label="Session" value={app.session?.name} />
                 <Info label="Preferred Centre" value={app.preferred_centre ? `${app.preferred_centre.name}, ${app.preferred_centre.state}` : null} />
                 <Info label="Subject Combination" value={app.subject_combo?.name} />

@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
   // Query everyone with a draft older than 3 days who hasn't been reminded yet.
   const { data: draftApps, error: draftError } = await supabaseServer
     .from('applications')
-    .select('id, user_id, profiles(email, full_name)')
+    .select('id, user_id, programme_code, profiles(email, full_name)')
     .eq('status', 'draft')
     .is('reminder_sent_at', null)
     .lt('updated_at', THREE_DAYS_AGO);
@@ -95,7 +95,7 @@ export async function GET(request: NextRequest) {
     if (!profile?.email) continue;
 
     const name = profile.full_name || 'Student';
-    const { html, subject } = incompleteApplicationReminderEmail(name, 'draft');
+    const { html, subject } = incompleteApplicationReminderEmail(name, 'draft', app.programme_code || 'IJMB');
     const result = await sendEmail({
       to: profile.email,
       subject,
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
   const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const { data: admittedApps, error: admittedError } = await supabaseServer
     .from('applications')
-    .select('id, application_number, first_name, surname, profiles(email, full_name)')
+    .select('id, application_number, programme_code, first_name, surname, profiles(email, full_name)')
     .eq('status', 'admitted')
     .lt('updated_at', oneDayAgo);
 
@@ -157,7 +157,7 @@ export async function GET(request: NextRequest) {
 
           const name = [app.first_name, app.surname].filter(Boolean).join(' ') || profile.full_name || 'Student';
           const applicationId = app.application_number || app.id.split('-')[0].toUpperCase();
-          const { html, subject } = acceptanceFeeReminderEmail(name, applicationId);
+          const { html, subject } = acceptanceFeeReminderEmail(name, applicationId, app.programme_code || 'IJMB');
           const result = await sendEmail({
             to: profile.email,
             subject,

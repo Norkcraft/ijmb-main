@@ -1,14 +1,21 @@
+'use client';
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { FileText, CheckCircle, CreditCard, Clock, ArrowUpRight, Users, AlertTriangle, TrendingUp, UserPlus } from 'lucide-react';
+import {
+  FileText, Clock, CheckCircle, CreditCard, Users,
+  ArrowUpRight, UserPlus, TrendingUp, AlertTriangle
+} from 'lucide-react';
 import Link from 'next/link';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
 const STATUS_BADGE: Record<string, string> = {
   draft:           'bg-gray-100 text-gray-600',
   payment_pending: 'bg-amber-100 text-amber-700',
   submitted:       'bg-blue-100 text-blue-700',
-  review:          'bg-blue-100 text-blue-700',
+  review:          'bg-indigo-100 text-indigo-700',
   admitted:        'bg-green-100 text-green-700',
   fees_pending:    'bg-amber-100 text-amber-700',
   active:          'bg-emerald-100 text-emerald-700',
@@ -16,9 +23,14 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  draft: 'Draft', payment_pending: 'Payment Pending', submitted: 'Under Review',
-  review: 'Under Review', admitted: 'Admitted', fees_pending: 'Fees Pending',
-  active: 'Active', rejected: 'Rejected',
+  draft:           'Draft',
+  payment_pending: 'Payment Pending',
+  submitted:       'Under Review',
+  review:          'Under Review',
+  admitted:        'Admitted',
+  fees_pending:    'Fees Pending',
+  active:          'Active',
+  rejected:        'Rejected',
 };
 
 function timeAgo(dateStr: string) {
@@ -28,64 +40,42 @@ function timeAgo(dateStr: string) {
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
 }
 
-export default function AdminDashboardOverview() {
-  const [stats, setStats] = useState({
-    total: 0, pending: 0, admitted: 0, revenue: 0,
-    activeStudents: 0,
-    registeredToday: 0,
-    needsAttentionCount: 0,
-    recentApplications: [] as any[],
-    pipeline: {} as Record<string, number>,
-  });
+interface Props {
+  programmeFilter?: AdminProgrammeFilter;
+}
+
+export default function AdminDashboardOverview({ programmeFilter = 'ALL' }: Props) {
+  const [rawData, setRawData] = useState<{
+    apps: any[];
+    payments: any[];
+    profiles: any[];
+  }>({ apps: [], payments: [], profiles: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
       setLoading(true);
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-
       const [appRes, payRes, profilesRes] = await Promise.all([
         supabase
           .from('applications')
-          .select('id, status, created_at, first_name, surname, intended_course, profiles(full_name)')
+          .select('id, user_id, status, programme_code, created_at, first_name, surname, intended_course, profiles(full_name)')
           .order('created_at', { ascending: false }),
-        supabase.from('payments').select('amount, created_at').eq('status', 'success'),
+        supabase
+          .from('payments')
+          .select('amount, created_at, programme_code, applications:application_id(programme_code)')
+          .eq('status', 'success'),
         supabase.from('profiles').select('id, email_verified, created_at').eq('role', 'student'),
       ]);
 
-      const apps = appRes.data || [];
-      const payments = payRes.data || [];
-      const profiles = profilesRes.data || [];
-
-      const pipeline: Record<string, number> = {};
-      apps.forEach(a => { pipeline[a.status] = (pipeline[a.status] || 0) + 1; });
-
-      const appUserIds = new Set(apps.map((a: any) => a.user_id));
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const abandonedIds = new Set(
-        apps.filter(a => a.status === 'draft' && new Date(a.created_at).getTime() < sevenDaysAgo).map((a: any) => a.user_id)
-      );
-
-      const needsAttentionCount = profiles.filter(p => {
-        if (!appUserIds.has(p.id)) return true;
-        if (abandonedIds.has(p.id)) return true;
-        return false;
-      }).length;
-
-      setStats({
-        total: apps.length,
-        pending: apps.filter(a => ['submitted', 'review'].includes(a.status)).length,
-        admitted: apps.filter(a => ['admitted', 'fees_pending', 'active'].includes(a.status)).length,
-        activeStudents: apps.filter(a => a.status === 'active').length,
-        revenue: payments.reduce((s, p) => s + (Number(p.amount) || 0), 0),
-        registeredToday: profiles.filter(p => new Date(p.created_at) >= todayStart).length,
-        needsAttentionCount,
-        recentApplications: apps.slice(0, 8),
-        pipeline,
+      setRawData({
+        apps: appRes.data || [],
+        payments: payRes.data || [],
+        profiles: profilesRes.data || [],
       });
       setLoading(false);
     };
@@ -101,14 +91,80 @@ export default function AdminDashboardOverview() {
     );
   }
 
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const getAppProg = (a: any): ProgrammeCode => normalizeProgrammeCode(a.programme_code);
+  const getPayProg = (p: any): ProgrammeCode =>
+    normalizeProgrammeCode(p.programme_code || p.applications?.programme_code);
+
+  const apps = programmeFilter === 'ALL'
+    ? rawData.apps
+    : rawData.apps.filter(a => getAppProg(a) === programmeFilter);
+
+  const payments = programmeFilter === 'ALL'
+    ? rawData.payments
+    : rawData.payments.filter(p => getPayProg(p) === programmeFilter);
+
+  const appByUser = new Map<string, any>();
+  rawData.apps.forEach(a => appByUser.set(a.user_id, a));
+
+  const profiles = programmeFilter === 'ALL'
+    ? rawData.profiles
+    : rawData.profiles.filter(p => {
+        const a = appByUser.get(p.id);
+        return a ? getAppProg(a) === programmeFilter : false;
+      });
+
+  const pipeline: Record<string, number> = {};
+  apps.forEach(a => { pipeline[a.status] = (pipeline[a.status] || 0) + 1; });
+
+  const allAppUserIds = new Set(rawData.apps.map((a: any) => a.user_id));
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const abandonedIds = new Set(
+    apps.filter(a => a.status === 'draft' && new Date(a.created_at).getTime() < sevenDaysAgo).map((a: any) => a.user_id)
+  );
+
+  const needsAttentionCount = profiles.filter(p => {
+    if (!allAppUserIds.has(p.id)) return true;
+    if (abandonedIds.has(p.id)) return true;
+    return false;
+  }).length;
+
+  const stats = {
+    total: apps.length,
+    pending: apps.filter(a => ['submitted', 'review'].includes(a.status)).length,
+    admitted: apps.filter(a => ['admitted', 'fees_pending', 'active'].includes(a.status)).length,
+    activeStudents: apps.filter(a => a.status === 'active').length,
+    revenue: payments.reduce((s, p) => s + (Number(p.amount) || 0), 0),
+    registeredToday: profiles.filter(p => new Date(p.created_at) >= todayStart).length,
+    needsAttentionCount,
+    recentApplications: apps.slice(0, 8),
+    pipeline,
+  };
+
+  const progBreakdown = (['IJMB', 'JUPEB'] as ProgrammeCode[]).map((code) => {
+    const progApps = rawData.apps.filter(a => getAppProg(a) === code);
+    const progPays = rawData.payments.filter(p => getPayProg(p) === code);
+    return {
+      code,
+      total: progApps.length,
+      pending: progApps.filter(a => ['submitted', 'review'].includes(a.status)).length,
+      admitted: progApps.filter(a => ['admitted', 'fees_pending', 'active'].includes(a.status)).length,
+      revenue: progPays.reduce((s, p) => s + (Number(p.amount) || 0), 0),
+    };
+  });
+
+  const progSuffix = programmeFilter === 'ALL' ? '' : `&programme=${programmeFilter.toLowerCase()}`;
+
   const statCards = [
     {
       label: 'Total Applications',
       value: stats.total,
       icon: <FileText size={18} />,
       iconBg: 'bg-blue-100 text-blue-600',
-      sub: 'All time',
-      href: '/portal-admin?tab=applications',
+      sub: programmeFilter === 'ALL' ? 'All programmes' : `${programmeFilter} only`,
+      href: `/portal-admin?tab=applications${progSuffix}`,
     },
     {
       label: 'Pending Review',
@@ -116,7 +172,7 @@ export default function AdminDashboardOverview() {
       icon: <Clock size={18} />,
       iconBg: stats.pending > 0 ? 'bg-amber-100 text-amber-600' : 'bg-muted text-muted-foreground',
       sub: stats.pending > 0 ? 'Needs attention' : 'All caught up',
-      href: '/portal-admin?tab=applications',
+      href: `/portal-admin?tab=applications${progSuffix}`,
       urgent: stats.pending > 0,
     },
     {
@@ -125,7 +181,7 @@ export default function AdminDashboardOverview() {
       icon: <CheckCircle size={18} />,
       iconBg: 'bg-green-100 text-green-600',
       sub: `${stats.activeStudents} fully active`,
-      href: '/portal-admin?tab=applications',
+      href: `/portal-admin?tab=applications${progSuffix}`,
     },
     {
       label: 'Total Revenue',
@@ -133,7 +189,7 @@ export default function AdminDashboardOverview() {
       icon: <CreditCard size={18} />,
       iconBg: 'bg-emerald-100 text-emerald-600',
       sub: 'Confirmed payments',
-      href: '/portal-admin?tab=payments',
+      href: `/portal-admin?tab=payments${progSuffix}`,
     },
     {
       label: 'Registered Today',
@@ -141,11 +197,10 @@ export default function AdminDashboardOverview() {
       icon: <UserPlus size={18} />,
       iconBg: stats.registeredToday > 0 ? 'bg-green-100 text-green-600' : 'bg-muted text-muted-foreground',
       sub: stats.registeredToday > 0 ? 'New today' : 'None yet today',
-      href: '/portal-admin?tab=students',
+      href: `/portal-admin?tab=students${progSuffix}`,
     },
   ];
 
-  // Pipeline stages to display
   const pipelineStages = [
     { key: 'submitted', label: 'Under Review', color: 'bg-blue-500' },
     { key: 'review',    label: 'In Review',    color: 'bg-indigo-500' },
@@ -156,7 +211,7 @@ export default function AdminDashboardOverview() {
   const pipelineTotal = pipelineStages.reduce((s, st) => s + (stats.pipeline[st.key] || 0), 0) || 1;
 
   return (
-    <div className="p-5 sm:p-6 space-y-6">
+    <div className="space-y-6">
 
       {/* Applications pending alert */}
       {stats.pending > 0 && (
@@ -165,7 +220,7 @@ export default function AdminDashboardOverview() {
           <p className="text-sm text-amber-800 flex-1">
             <span className="font-semibold">{stats.pending} application{stats.pending > 1 ? 's' : ''}</span> waiting for review.
           </p>
-          <Link href="/portal-admin?tab=applications">
+          <Link href={`/portal-admin?tab=applications${progSuffix}`}>
             <span className="text-xs font-semibold text-amber-700 hover:text-amber-900 flex items-center gap-1 whitespace-nowrap">
               Review now <ArrowUpRight size={13} />
             </span>
@@ -180,11 +235,36 @@ export default function AdminDashboardOverview() {
           <p className="text-sm text-red-800 flex-1">
             <span className="font-semibold">{stats.needsAttentionCount} student{stats.needsAttentionCount > 1 ? 's' : ''}</span> stuck — unverified email, no application, or abandoned draft.
           </p>
-          <Link href="/portal-admin?tab=students">
+          <Link href={`/portal-admin?tab=students${progSuffix}`}>
             <span className="text-xs font-semibold text-red-700 hover:text-red-900 flex items-center gap-1 whitespace-nowrap">
               View now <ArrowUpRight size={13} />
             </span>
           </Link>
+        </div>
+      )}
+
+      {/* Programme Comparison Strip (when viewing All Programmes) */}
+      {programmeFilter === 'ALL' && (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {progBreakdown.map((item) => (
+            <Link key={item.code} href={`/portal-admin?tab=applications&programme=${item.code.toLowerCase()}`}>
+              <div className="bg-white rounded-2xl border p-4 hover:shadow-md transition-shadow flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <ProgrammeBadge programme={item.code} />
+                    <span className="text-xs text-muted-foreground font-medium">Programme Summary</span>
+                  </div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {item.total} applications · {item.admitted} admitted · {item.pending} pending
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-base font-bold text-foreground">₦{item.revenue.toLocaleString()}</p>
+                  <p className="text-[11px] text-muted-foreground">Revenue</p>
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
       )}
 
@@ -217,7 +297,7 @@ export default function AdminDashboardOverview() {
               <FileText size={16} className="text-primary" />
               <h2 className="font-bold text-sm">Recent Applications</h2>
             </div>
-            <Link href="/portal-admin?tab=applications">
+            <Link href={`/portal-admin?tab=applications${progSuffix}`}>
               <span className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
                 View all <ArrowUpRight size={12} />
               </span>
@@ -235,16 +315,16 @@ export default function AdminDashboardOverview() {
               return (
                 <Link href={`/portal-admin/applications/${app.id}`} key={app.id}>
                   <div className="flex items-center gap-3 px-5 py-3.5 hover:bg-muted/30 transition-colors cursor-pointer group">
-                    {/* Avatar */}
                     <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
                       {name[0]?.toUpperCase()}
                     </div>
-                    {/* Details */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{name}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-foreground truncate">{name}</p>
+                        <ProgrammeBadge programme={app.programme_code} />
+                      </div>
                       <p className="text-xs text-muted-foreground truncate">{app.intended_course || 'No course specified'}</p>
                     </div>
-                    {/* Status + time */}
                     <div className="flex items-center gap-2 shrink-0">
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge}`}>{label}</span>
                       <span className="text-[11px] text-muted-foreground hidden sm:block">{timeAgo(app.created_at)}</span>
@@ -260,7 +340,6 @@ export default function AdminDashboardOverview() {
         {/* Right column — Pipeline + Quick Actions */}
         <div className="space-y-5">
 
-          {/* Pipeline */}
           <div className="bg-white rounded-2xl border p-5">
             <div className="flex items-center gap-2 mb-4">
               <TrendingUp size={16} className="text-primary" />
@@ -285,7 +364,6 @@ export default function AdminDashboardOverview() {
             </div>
           </div>
 
-          {/* Quick Actions */}
           <div className="bg-white rounded-2xl border p-5">
             <div className="flex items-center gap-2 mb-4">
               <Users size={16} className="text-primary" />
@@ -293,10 +371,10 @@ export default function AdminDashboardOverview() {
             </div>
             <div className="space-y-2">
               {[
-                { label: 'Review Pending Applications', href: '/portal-admin?tab=applications', color: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
-                { label: 'Verify Recent Payments',      href: '/portal-admin?tab=payments',     color: 'bg-green-50 text-green-700 hover:bg-green-100' },
-                { label: 'Manage Study Centres',        href: '/portal-admin?tab=centres',      color: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
-                { label: 'Update Session & Fees',       href: '/portal-admin?tab=sessions',     color: 'bg-amber-50 text-amber-700 hover:bg-amber-100' },
+                { label: 'Review Pending Applications', href: `/portal-admin?tab=applications${progSuffix}`, color: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+                { label: 'Verify Recent Payments',      href: `/portal-admin?tab=payments${progSuffix}`,     color: 'bg-green-50 text-green-700 hover:bg-green-100' },
+                { label: 'Manage Study Centres',        href: `/portal-admin?tab=centres${progSuffix}`,      color: 'bg-purple-50 text-purple-700 hover:bg-purple-100' },
+                { label: 'Update Session & Fees',       href: `/portal-admin?tab=fees${progSuffix}`,         color: 'bg-amber-50 text-amber-700 hover:bg-amber-100' },
               ].map((action) => (
                 <Link href={action.href} key={action.label}>
                   <div className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${action.color}`}>

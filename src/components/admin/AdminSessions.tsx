@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -7,9 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Loader2, Calendar } from 'lucide-react';
+import { Plus, Edit, Loader2 } from 'lucide-react';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
-export default function AdminSessions() {
+interface Props {
+  programmeFilter?: AdminProgrammeFilter;
+}
+
+export default function AdminSessions({ programmeFilter = 'ALL' }: Props) {
   const { toast } = useToast();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,6 +31,7 @@ export default function AdminSessions() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [status, setStatus] = useState('open');
+  const [programmeScope, setProgrammeScope] = useState<'ALL' | 'IJMB' | 'JUPEB'>('ALL');
 
   const fetchSessions = async () => {
     setLoading(true);
@@ -41,6 +50,7 @@ export default function AdminSessions() {
       setStartDate(sess.start_date || '');
       setEndDate(sess.end_date || '');
       setStatus(sess.status);
+      setProgrammeScope(sess.programme_code === 'IJMB' || sess.programme_code === 'JUPEB' ? sess.programme_code : 'ALL');
     } else {
       setEditing(null);
       setName('');
@@ -48,6 +58,7 @@ export default function AdminSessions() {
       setStartDate('');
       setEndDate('');
       setStatus('open');
+      setProgrammeScope(programmeFilter === 'IJMB' || programmeFilter === 'JUPEB' ? programmeFilter : 'ALL');
     }
     setOpen(true);
   };
@@ -55,12 +66,13 @@ export default function AdminSessions() {
   const handleSave = async () => {
     if (!name || !code) return;
     setSaving(true);
-    const payload = {
+    const payload: Record<string, any> = {
       name,
       code,
       start_date: startDate || null,
       end_date: endDate || null,
-      status
+      status,
+      programme_code: programmeScope === 'ALL' ? null : programmeScope,
     };
 
     let error;
@@ -90,6 +102,10 @@ export default function AdminSessions() {
 
   if (loading) return <div className="p-4 text-center">Loading sessions...</div>;
 
+  const visibleSessions = programmeFilter === 'ALL'
+    ? sessions
+    : sessions.filter(s => !s.programme_code || s.programme_code === programmeFilter);
+
   return (
     <Card>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -105,9 +121,19 @@ export default function AdminSessions() {
                 <Label>Session Name</Label>
                 <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. 2026/2027" />
               </div>
-              <div className="space-y-2">
-                <Label>Code</Label>
-                <Input value={code} onChange={e => setCode(e.target.value)} placeholder="e.g. 2026" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Code</Label>
+                  <Input value={code} onChange={e => setCode(e.target.value)} placeholder="e.g. 2026" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Programme Scope</Label>
+                  <select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={programmeScope} onChange={e => setProgrammeScope(e.target.value as any)}>
+                    <option value="ALL">All Programmes</option>
+                    <option value="IJMB">IJMB Only</option>
+                    <option value="JUPEB">JUPEB Only</option>
+                  </select>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -134,11 +160,18 @@ export default function AdminSessions() {
       <CardContent>
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead className="hidden sm:table-cell">Code</TableHead><TableHead className="hidden sm:table-cell">Period</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Programme</TableHead><TableHead className="hidden sm:table-cell">Code</TableHead><TableHead className="hidden sm:table-cell">Period</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
             <TableBody>
-              {sessions.map(s => (
+              {visibleSessions.map(s => (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.name}</TableCell>
+                  <TableCell>
+                    {s.programme_code ? (
+                      <ProgrammeBadge programme={s.programme_code} />
+                    ) : (
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">All Programmes</span>
+                    )}
+                  </TableCell>
                   <TableCell className="hidden sm:table-cell">{s.code}</TableCell>
                   <TableCell className="text-sm text-muted-foreground hidden sm:table-cell">
                     {s.start_date ? new Date(s.start_date).toLocaleDateString() : '?'} — {s.end_date ? new Date(s.end_date).toLocaleDateString() : '?'}

@@ -7,9 +7,10 @@ import { supabase } from '@/lib/supabaseClient';
 
 interface Props {
   applicationId: string;
+  programmeCode?: string;
 }
 
-export const DownloadApplicationPDF = ({ applicationId }: Props) => {
+export const DownloadApplicationPDF = ({ applicationId, programmeCode = 'IJMB' }: Props) => {
   const [loading, setLoading] = useState(false);
 
   const handleDownload = async () => {
@@ -28,10 +29,12 @@ export const DownloadApplicationPDF = ({ applicationId }: Props) => {
       }
 
       const blob = await response.blob();
+      const disposition = response.headers.get('content-disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/i);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'IJMB-Application-Form.pdf';
+      a.download = match?.[1] || `${programmeCode}-Application-Form.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -1,13 +1,17 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Printer, ArrowLeft } from 'lucide-react';
+import { getProgrammeMeta, type ProgrammeCode } from '@/lib/programmes';
 
 export default function AdmissionLetterPreview() {
   const router = useRouter();
+  const [programme, setProgramme] = useState<ProgrammeCode>('IJMB');
+  const meta = getProgrammeMeta(programme);
 
   const fullName = 'ABUBAKAR MOHAMMED IBRAHIM';
-  const regNumber = 'IJMB/2026/0451';
+  const regNumber = `${meta.appNumberPrefix}/2026/0451`;
   const dob = '15 March, 2004';
   const admissionDate = '20 August, 2026';
 
@@ -22,6 +26,18 @@ export default function AdmissionLetterPreview() {
           <ArrowLeft size={16} /> Back
         </button>
         <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 rounded-lg border p-1 bg-gray-50">
+            {(['IJMB', 'JUPEB'] as ProgrammeCode[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setProgramme(code)}
+                className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors ${programme === code ? 'bg-green-700 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
           <span className="text-xs text-amber-600 font-semibold bg-amber-50 px-3 py-1 rounded-full">TEST PREVIEW</span>
           <button
             onClick={() => window.print()}
@@ -39,7 +55,7 @@ export default function AdmissionLetterPreview() {
           {/* Watermark */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
             <img
-              src="/ijmb-logo.jpeg"
+              src={meta.logoPath}
               alt=""
               className="w-[340px] h-[340px] object-contain opacity-[0.06]"
             />
@@ -49,16 +65,16 @@ export default function AdmissionLetterPreview() {
 
             {/* Header with logo */}
             <div className="flex items-center justify-center gap-4 border-b-2 border-green-800 pb-3 mb-4">
-              <img src="/ijmb-logo.jpeg" alt="IJMB Logo" className="w-14 h-14 object-contain" />
+              <img src={meta.logoPath} alt={`${meta.shortName} Logo`} className="w-14 h-14 object-contain" />
               <div className="text-center">
                 <h1 className="text-lg font-bold tracking-wide text-green-900 leading-tight">
                   DYNAMIC COLLEGE OF ADVANCED STUDIES
                 </h1>
                 <p className="text-[10px] text-gray-500 tracking-widest uppercase">
-                  Interim Joint Matriculation Board (IJMB) Programme
+                  {meta.fullName} ({meta.shortName}) Programme
                 </p>
               </div>
-              <img src="/ijmb-logo.jpeg" alt="IJMB Logo" className="w-14 h-14 object-contain" />
+              <img src={meta.logoPath} alt={`${meta.shortName} Logo`} className="w-14 h-14 object-contain" />
             </div>
 
             {/* Date */}
@@ -82,7 +98,7 @@ export default function AdmissionLetterPreview() {
                   <span className="font-bold">Reg. Number:</span>
                   <span className="font-mono font-bold">{regNumber}</span>
                   <span className="font-bold">Programme:</span>
-                  <span>INTERIM JOINT MATRICULATION BOARD - IJMB</span>
+                  <span>{meta.fullName.toUpperCase()} - {meta.shortName}</span>
                   <span className="font-bold">Intended Course:</span>
                   <span>Medicine</span>
                   <span className="font-bold">Subject Combination:</span>
@@ -104,13 +120,13 @@ export default function AdmissionLetterPreview() {
                 I am pleased to inform you that you have been offered{' '}
                 <strong>PROVISIONAL ADMISSION</strong> to{' '}
                 <strong>DYNAMIC COLLEGE OF ADVANCED STUDIES</strong> to undertake the{' '}
-                <strong>INTERIM JOINT MATRICULATION BOARD - IJMB PROGRAM</strong> with the following details:
+                <strong>{meta.fullName.toUpperCase()} - {meta.shortName} PROGRAM</strong> with the following details:
               </p>
 
               <div className="pl-5 space-y-0.5">
-                <p><strong>Programme:</strong> INTERIM JOINT MATRICULATION BOARD - IJMB</p>
-                <p><strong>Award:</strong> IJMB ADVANCED LEVEL CERTIFICATE</p>
-                <p><strong>Duration of Programme:</strong> 1 ACADEMIC YEAR</p>
+                <p><strong>Programme:</strong> {meta.fullName.toUpperCase()} - {meta.shortName}</p>
+                <p><strong>Award:</strong> {meta.awardTitle.toUpperCase()}</p>
+                <p><strong>Duration of Programme:</strong> {meta.duration.toUpperCase()}</p>
               </div>
 
               <p>

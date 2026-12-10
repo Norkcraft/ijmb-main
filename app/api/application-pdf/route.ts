@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     // Fetch flat application data
     const { data: app, error: appErr } = await db
       .from('applications')
-      .select('id, application_number, created_at, user_id, session_id, assigned_centre_id, preferred_centre_id, subject_combination_id, surname, first_name, middle_name, gender, date_of_birth, state_of_origin, lga, guardian_phone, residential_address, intended_course, passport_path')
+      .select('id, application_number, programme_code, created_at, user_id, session_id, assigned_centre_id, preferred_centre_id, subject_combination_id, surname, first_name, middle_name, gender, date_of_birth, state_of_origin, lga, guardian_phone, residential_address, intended_course, passport_path')
       .eq('id', applicationId)
       .single();
 
@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     const fee = (feeRes.data as any) || null;
 
     return NextResponse.json({
+      programmeCode: a.programme_code || 'IJMB',
       applicationId: a.application_number || a.id.split('-')[0].toUpperCase(),
       rawId: a.id,
       registrationDate: a.created_at,

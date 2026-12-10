@@ -19,6 +19,8 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { getProgrammeMeta, normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
 
 // ── Status config ─────────────────────────────────────────────────────────────
 const STATUS_MAP: Record<string, { label: string; color: string; bg: string; dot: string; icon: React.ReactNode }> = {
@@ -86,7 +88,7 @@ function ProgressTracker({ status }: { status?: string }) {
 }
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
-function Sidebar({ currentTab, onNavigate, profile, user, onSignOut, formFeePaid, status, passportUrl }: {
+function Sidebar({ currentTab, onNavigate, profile, user, onSignOut, formFeePaid, status, passportUrl, programmeCode }: {
   currentTab: string;
   onNavigate: (tab: string) => void;
   profile: any; user: any;
@@ -94,8 +96,10 @@ function Sidebar({ currentTab, onNavigate, profile, user, onSignOut, formFeePaid
   formFeePaid: boolean;
   status?: string;
   passportUrl?: string;
+  programmeCode?: ProgrammeCode;
 }) {
   const statusInfo = STATUS_MAP[status || 'draft'] || STATUS_MAP.draft;
+  const programmeMeta = getProgrammeMeta(programmeCode);
   const [signingOut, setSigningOut] = useState(false);
   const handleSignOutClick = async () => { setSigningOut(true); await onSignOut(); };
   const firstName = profile?.full_name?.split(' ')[0] || 'Student';
@@ -117,7 +121,7 @@ function Sidebar({ currentTab, onNavigate, profile, user, onSignOut, formFeePaid
           <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center font-black text-lg">S</div>
           <div>
             <p className="font-black text-base leading-tight">Student Portal</p>
-            <p className="text-xs text-white/60 leading-tight">IJMB Programme</p>
+            <p className="text-xs text-white/60 leading-tight">{programmeMeta.shortName} Programme</p>
           </div>
         </div>
       </div>
@@ -232,8 +236,9 @@ function MobileBottomNav({ currentTab, onNavigate }: { currentTab: string; onNav
 }
 
 // ── Mobile drawer ─────────────────────────────────────────────────────────────
-function MobileDrawer({ open, onClose, profile, user, currentTab, onNavigate, onSignOut, status, passportUrl }: any) {
+function MobileDrawer({ open, onClose, profile, user, currentTab, onNavigate, onSignOut, status, passportUrl, programmeCode }: any) {
   const statusInfo = STATUS_MAP[status || 'draft'] || STATUS_MAP.draft;
+  const programmeMeta = getProgrammeMeta(programmeCode);
   const [signingOut, setSigningOut] = useState(false);
   const handleSignOutClick = async () => { setSigningOut(true); await onSignOut(); };
   const firstName = profile?.full_name?.split(' ')[0] || 'Student';
@@ -266,11 +271,12 @@ function MobileDrawer({ open, onClose, profile, user, currentTab, onNavigate, on
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center"><X size={16} /></button>
         </div>
-        <div className="px-3 py-3">
+        <div className="px-3 py-3 flex items-center gap-2 flex-wrap">
           <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${statusInfo.bg} ${statusInfo.color}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dot}`} />
             {statusInfo.label}
           </div>
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">{programmeMeta.shortName}</span>
         </div>
         <nav className="flex-1 px-3 space-y-0.5">
           {navItems.map(item => {
@@ -297,9 +303,11 @@ function MobileDrawer({ open, onClose, profile, user, currentTab, onNavigate, on
 }
 
 // ── Overview tab ──────────────────────────────────────────────────────────────
-function OverviewTab({ application, profile, user, centres, combos, formFee, sessions, onNavigate }: any) {
+function OverviewTab({ application, profile, user, centres, combos, formFee, acceptanceFee, sessions, onNavigate }: any) {
   const status = application?.status;
   const statusInfo = STATUS_MAP[status || 'draft'] || STATUS_MAP.draft;
+  const programmeCode = normalizeProgrammeCode(application?.programme_code);
+  const programmeMeta = getProgrammeMeta(programmeCode);
   const firstName = profile?.full_name?.split(' ')[0] || application?.first_name || 'Student';
   const formFeePaid = application?.form_fee_paid || false;
   const isAdmitted = application && ['admitted', 'fees_pending', 'active'].includes(status);
@@ -331,7 +339,7 @@ function OverviewTab({ application, profile, user, centres, combos, formFee, ses
     },
     {
       label: 'Registration Fee',
-      value: formFeePaid ? 'Paid ✓' : `₦${(formFee || 10000).toLocaleString()}`,
+      value: formFeePaid ? 'Paid ✓' : (formFee ? `₦${formFee.toLocaleString()}` : 'Unavailable'),
       icon: <CreditCard size={18} className={formFeePaid ? 'text-green-600' : 'text-amber-600'} />,
       bg: formFeePaid ? 'bg-green-50' : 'bg-amber-50',
       valueColor: formFeePaid ? 'text-green-700' : 'text-amber-700',
@@ -378,7 +386,7 @@ function OverviewTab({ application, profile, user, centres, combos, formFee, ses
       case 'active':
         return {
           icon: <GraduationCap size={22} className="text-emerald-600" />,
-          headline: "You're an active IJMB student!",
+          headline: `You're an active ${programmeMeta.shortName} student!`,
           sub: 'Your registration is fully complete. Attend your assigned study centre and prepare for your A-Level examinations.',
           gradient: 'from-emerald-50 to-green-50',
           border: 'border-emerald-200',
@@ -406,9 +414,12 @@ function OverviewTab({ application, profile, user, centres, combos, formFee, ses
         <div className="relative">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-5">
             <div>
-              <p className="text-sm font-medium text-white/70 mb-0.5">Welcome back</p>
+              <div className="flex items-center gap-2 mb-1">
+                <p className="text-sm font-medium text-white/70">Welcome back</p>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">{programmeMeta.shortName}</span>
+              </div>
               <h1 className="text-2xl sm:text-3xl font-black leading-tight">{firstName}</h1>
-              <p className="text-sm text-white/60 mt-1">{application?.intended_course || 'IJMB Applicant'} · {sessionName}</p>
+              <p className="text-sm text-white/60 mt-1">{application?.intended_course || `${programmeMeta.shortName} Applicant`} · {sessionName}</p>
             </div>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${statusInfo.bg} ${statusInfo.color} shrink-0`}>
               <span className={`w-2 h-2 rounded-full ${statusInfo.dot}`} />
@@ -575,8 +586,8 @@ function OverviewTab({ application, profile, user, centres, combos, formFee, ses
           </div>
           <div className="space-y-2">
             {[
-              { label: 'Registration Fee', paid: formFeePaid, amount: `₦${formFee?.toLocaleString()}` },
-              { label: 'Acceptance Fee', paid: !!hasPaidAcceptanceFee, amount: '₦15,000' },
+              { label: 'Registration Fee', paid: formFeePaid, amount: formFee ? `₦${formFee.toLocaleString()}` : '—' },
+              { label: 'Acceptance Fee', paid: !!hasPaidAcceptanceFee, amount: acceptanceFee ? `₦${acceptanceFee.toLocaleString()}` : '—' },
               { label: 'Tuition Fee', paid: status === 'active', amount: '—' },
             ].map(({ label, paid, amount }) => (
               <div key={label} className="flex items-center justify-between text-sm">
@@ -696,7 +707,7 @@ function DocumentsTab({ application, sessions, centres, combos, user }: {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">Documents</h2>
-        <p className="text-sm text-muted-foreground mt-0.5">Your official IJMB documents</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Your official {getProgrammeMeta(application?.programme_code).shortName} documents</p>
       </div>
 
       <AdmittedStudentDocuments application={application} />
@@ -715,7 +726,7 @@ function DocumentsTab({ application, sessions, centres, combos, user }: {
             </div>
           </div>
           {formFeePaid && application?.id ? (
-            <DownloadApplicationPDF applicationId={application.id} />
+            <DownloadApplicationPDF applicationId={application.id} programmeCode={application.programme_code || 'IJMB'} />
           ) : (
             <div className="flex items-center gap-2 py-2.5 px-4 bg-muted/50 rounded-xl border border-dashed border-muted-foreground/30">
               <div className="w-4 h-4 rounded-full bg-muted-foreground/20 flex items-center justify-center shrink-0">
@@ -1088,7 +1099,7 @@ function ProfileTab({ user, profile, editName, setEditName, editPhone, setEditPh
 }
 
 // ── Shell wrapper ─────────────────────────────────────────────────────────────
-function DashboardShell({ children, currentTab, onNavigate, profile, user, onSignOut, status, formFeePaid, passportUrl }: {
+function DashboardShell({ children, currentTab, onNavigate, profile, user, onSignOut, status, formFeePaid, passportUrl, programmeCode }: {
   children: React.ReactNode;
   currentTab: string;
   onNavigate: (tab: string) => void;
@@ -1097,13 +1108,14 @@ function DashboardShell({ children, currentTab, onNavigate, profile, user, onSig
   status?: string;
   formFeePaid: boolean;
   passportUrl?: string;
+  programmeCode?: ProgrammeCode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   return (
     <div className="min-h-screen bg-slate-50">
-      <Sidebar currentTab={currentTab} onNavigate={onNavigate} profile={profile} user={user} onSignOut={onSignOut} formFeePaid={formFeePaid} status={status} passportUrl={passportUrl} />
+      <Sidebar currentTab={currentTab} onNavigate={onNavigate} profile={profile} user={user} onSignOut={onSignOut} formFeePaid={formFeePaid} status={status} passportUrl={passportUrl} programmeCode={programmeCode} />
       <MobileHeader profile={profile} currentTab={currentTab} onMenuOpen={() => setDrawerOpen(true)} />
-      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} profile={profile} user={user} currentTab={currentTab} onNavigate={onNavigate} onSignOut={onSignOut} status={status} passportUrl={passportUrl} />
+      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} profile={profile} user={user} currentTab={currentTab} onNavigate={onNavigate} onSignOut={onSignOut} status={status} passportUrl={passportUrl} programmeCode={programmeCode} />
       <main className="lg:pl-64 xl:pl-72 pb-24 lg:pb-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {children}
@@ -1143,11 +1155,12 @@ function CentreReselectModal({ centres, onSave }: {
         </div>
 
         <div className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-center">
-          <p className="font-black text-red-600 text-xs uppercase tracking-wide">Only 2 Centres Currently Open</p>
+          <p className="font-black text-red-600 text-xs uppercase tracking-wide">{centres.length} Centre{centres.length === 1 ? '' : 's'} Currently Available</p>
           <p className="font-bold text-red-700 text-sm mt-1">
-            {centres.map((c: any) => `${c.name.toUpperCase()}, ${c.state.toUpperCase()}`).join('  |  ')}
+            {centres.slice(0, 6).map((c: any) => `${c.name.toUpperCase()}, ${c.state.toUpperCase()}`).join('  |  ')}
+            {centres.length > 6 ? `  (+${centres.length - 6} more)` : ''}
           </p>
-          <p className="text-xs text-red-600 mt-1">Accommodation is available at both centres</p>
+          <p className="text-xs text-red-600 mt-1">Accommodation is available at our study centres</p>
         </div>
 
         <div className="space-y-1.5">
@@ -1179,11 +1192,14 @@ function CentreReselectModal({ centres, onSave }: {
 // ── Main Dashboard ─────────────────────────────────────────────────────────────
 const Dashboard = () => {
   const {
-    user, profile, application, olevelResults, sessions, centres, combos,
-    formFee, loading, loadError, saving, uploading,
+    user, profile, application, programmeCode, programmes, olevelResults, sessions, centres, combos,
+    formFee, acceptanceFee, loading, loadError, saving, switchingProgramme, uploading,
     editName, setEditName, editPhone, setEditPhone,
-    updateProfile, saveApplication, handleFileUpload, handlePaymentSuccess, fetchData
+    updateProfile, saveApplication, switchProgramme, handleFileUpload, handlePaymentSuccess, fetchData
   } = useStudentDashboard();
+
+  const programmeMeta = getProgrammeMeta(programmeCode);
+  const jupebActive = programmes.some((p: any) => p.code === 'JUPEB' && p.active);
 
   const { signOut } = useAuth();
   const router = useRouter();
@@ -1283,7 +1299,7 @@ const Dashboard = () => {
   if (needsCentreReselect) {
     return (
       <>
-        <SEOHead title="Update Centre – IJMB" description="Please reselect your study centre." />
+        <SEOHead title={`Update Centre – ${programmeMeta.shortName}`} description="Please reselect your study centre." />
         <CentreReselectModal centres={centres} onSave={handleCentreReselect} />
       </>
     );
@@ -1294,17 +1310,52 @@ const Dashboard = () => {
     const isReadyToPay = application?.status === 'payment_pending' && !!application?.surname;
     return (
       <>
-        <SEOHead title="Complete Application – IJMB" description="Complete your IJMB application." />
-        <DashboardShell currentTab="application" onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl}>
+        <SEOHead title={`Complete Application – ${programmeMeta.shortName}`} description={`Complete your ${programmeMeta.shortName} application.`} />
+        <DashboardShell currentTab="application" onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl} programmeCode={programmeCode}>
           <div className="space-y-6">
             <div className="relative overflow-hidden rounded-2xl bg-[hsl(145,63%,18%)] text-white p-6 sm:p-8">
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4" />
-              <div className="relative">
-                <p className="text-sm text-white/70 mb-1">Welcome, {profile?.full_name?.split(' ')[0] || 'Student'}</p>
-                <h1 className="text-2xl sm:text-3xl font-black mb-2">Complete Your Application</h1>
-                <p className="text-white/70 text-sm">Fill in all required fields and upload your documents to submit your IJMB application.</p>
+              <div className="relative flex items-start justify-between gap-4 flex-wrap">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-sm text-white/70">Welcome, {profile?.full_name?.split(' ')[0] || 'Student'}</p>
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white">{programmeMeta.shortName}</span>
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-black mb-2">Complete Your {programmeMeta.shortName} Application</h1>
+                  <p className="text-white/70 text-sm">Fill in all required fields and upload your documents to submit your {programmeMeta.shortName} application.</p>
+                </div>
               </div>
             </div>
+
+            {!formFeePaid && application?.id && jupebActive && (
+              <div className="bg-white border rounded-2xl p-4 flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Selected Programme:</span>
+                  <ProgrammeBadge programme={programmeCode} showFullName />
+                </div>
+                <div className="flex items-center gap-2">
+                  {(['IJMB', 'JUPEB'] as ProgrammeCode[]).map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      disabled={switchingProgramme || programmeCode === code}
+                      onClick={() => {
+                        if (window.confirm(`Switch your application to ${code}? Your preferred centre and subject combination selection will be reset.`)) {
+                          switchProgramme(code);
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                        programmeCode === code
+                          ? 'bg-primary text-white border-primary cursor-default'
+                          : 'bg-background hover:bg-muted text-foreground border-border'
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Show pay banner once form has been submitted, allow editing */}
             {isReadyToPay && (
@@ -1327,6 +1378,7 @@ const Dashboard = () => {
 
             <ApplicationForm
               application={application}
+              programmeCode={programmeCode}
               initialOlevels={olevelResults}
               user={user}
               sessions={sessions}
@@ -1350,8 +1402,8 @@ const Dashboard = () => {
     // Distinguish pay-first flow (no form details yet) from fill-first flow
     return (
       <>
-        <SEOHead title="Payment – IJMB" description="Pay your IJMB registration fee." />
-        <DashboardShell currentTab="payments" onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl}>
+        <SEOHead title={`Payment – ${programmeMeta.shortName}`} description={`Pay your ${programmeMeta.shortName} registration fee.`} />
+        <DashboardShell currentTab="payments" onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl} programmeCode={programmeCode}>
           <div className="space-y-5">
             <div className="relative overflow-hidden rounded-2xl bg-[hsl(145,63%,18%)] text-white p-6 sm:p-8">
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4" />
@@ -1360,8 +1412,15 @@ const Dashboard = () => {
                   <CheckCircle size={24} />
                 </div>
                 <div>
-                  <p className="font-black text-xl mb-1">Application Submitted!</p>
-                  <p className="text-white/70 text-sm">One final step — pay the ₦{formFee.toLocaleString()} registration fee to send your application for review.</p>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="font-black text-xl">Application Submitted!</p>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white">{programmeMeta.shortName}</span>
+                  </div>
+                  <p className="text-white/70 text-sm">
+                    {formFee
+                      ? `One final step — pay the ₦${formFee.toLocaleString()} ${programmeMeta.shortName} registration fee to send your application for review.`
+                      : `${programmeMeta.shortName} registration fee configuration is pending. Please contact support.`}
+                  </p>
                 </div>
               </div>
             </div>
@@ -1382,8 +1441,8 @@ const Dashboard = () => {
   if (isFormDetailsPending) {
     return (
       <>
-        <SEOHead title="Complete Application – IJMB" description="Complete your IJMB application details." />
-        <DashboardShell currentTab="application" onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl}>
+        <SEOHead title={`Complete Application – ${programmeMeta.shortName}`} description={`Complete your ${programmeMeta.shortName} application details.`} />
+        <DashboardShell currentTab="application" onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl} programmeCode={programmeCode}>
           <div className="space-y-6">
             <div className="relative overflow-hidden rounded-2xl bg-[hsl(145,63%,18%)] text-white p-6 sm:p-8">
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4" />
@@ -1393,12 +1452,13 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <p className="font-black text-xl mb-1">Payment Confirmed!</p>
-                  <p className="text-white/70 text-sm">Your registration fee has been received. Fill in your details below to complete your application.</p>
+                  <p className="text-white/70 text-sm">Your {programmeMeta.shortName} registration fee has been received. Fill in your details below to complete your application.</p>
                 </div>
               </div>
             </div>
             <ApplicationForm
               application={application}
+              programmeCode={programmeCode}
               initialOlevels={olevelResults}
               user={user}
               sessions={sessions}
@@ -1417,21 +1477,21 @@ const Dashboard = () => {
   // Full dashboard with shell
   return (
     <>
-      <SEOHead title="Student Dashboard – IJMB" description="Manage your IJMB application." canonical="https://www.ijmb.info/dashboard" />
+      <SEOHead title={`Student Dashboard – ${programmeMeta.shortName}`} description={`Manage your ${programmeMeta.shortName} application.`} canonical="https://www.ijmb.info/dashboard" />
 
       <DashboardPrintView
         application={application} profile={profile} user={user}
         sessions={sessions} centres={centres} combos={combos}
-        olevelResults={olevelResults} formFee={formFee}
+        olevelResults={olevelResults} formFee={formFee ?? 0}
       />
 
       <div className="print:hidden">
-        <DashboardShell currentTab={currentTab} onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl}>
+        <DashboardShell currentTab={currentTab} onNavigate={navigate} profile={profile} user={user} onSignOut={handleSignOut} status={application?.status} formFeePaid={formFeePaid} passportUrl={passportUrl} programmeCode={programmeCode}>
 
           {currentTab === 'dashboard' && (
             <OverviewTab
               application={application} profile={profile} user={user}
-              centres={centres} formFee={formFee} sessions={sessions}
+              centres={centres} combos={combos} formFee={formFee} acceptanceFee={acceptanceFee} sessions={sessions}
               onNavigate={navigate} handlePaymentSuccess={handlePaymentSuccess} fetchData={fetchData}
             />
           )}
@@ -1467,6 +1527,10 @@ const Dashboard = () => {
                 </div>
                 <h3 className="font-bold text-sm border-b pb-3 pt-2">Programme Selection</h3>
                 <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-0.5">Programme</p>
+                    <ProgrammeBadge programme={programmeCode} showFullName />
+                  </div>
                   {[
                     { label: 'Intended Course', value: application?.intended_course },
                     { label: 'Preferred Centre', value: centres.find((c: any) => c.id === application?.preferred_centre_id)?.name },

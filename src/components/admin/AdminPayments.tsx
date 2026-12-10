@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect } from 'react';
 import ExportPaymentRecords from './ExportPaymentRecords';
 import { supabase } from '@/lib/supabaseClient';
@@ -7,6 +9,9 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, Search, ExternalLink, CheckCircle } from 'lucide-react';
+import { ProgrammeBadge } from '@/components/ProgrammeBadge';
+import { normalizeProgrammeCode, type ProgrammeCode } from '@/lib/programmes';
+import type { AdminProgrammeFilter } from '@/pages/AdminDashboard';
 
 const FEE_LABELS: Record<string, string> = {
   form_fee: 'Registration Fee',
@@ -24,12 +29,21 @@ const FEE_COLORS: Record<string, string> = {
   exam_fee: 'bg-red-100 text-red-800',
 };
 
-export default function AdminPayments() {
+interface Props {
+  programmeFilter?: AdminProgrammeFilter;
+}
+
+export default function AdminPayments({ programmeFilter = 'ALL' }: Props) {
   const [payments, setPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('');
+  const [filterProgramme, setFilterProgramme] = useState<AdminProgrammeFilter>(programmeFilter);
   const [confirming, setConfirming] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFilterProgramme(programmeFilter);
+  }, [programmeFilter]);
 
   useEffect(() => {
     const fetchPayments = async () => {
@@ -38,7 +52,8 @@ export default function AdminPayments() {
         .from('payments')
         .select(`
           *,
-          profiles:user_id(full_name, phone)
+          profiles:user_id(full_name, phone),
+          applications:application_id(programme_code)
         `)
         .order('created_at', { ascending: false });
       setPayments(data || []);
@@ -50,11 +65,13 @@ export default function AdminPayments() {
   const confirmPayment = async (paymentId: string) => {
     setConfirming(paymentId);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
       const res = await fetch('/api/admin/confirm-payment', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_INTERNAL_API_SECRET}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({ paymentId }),
       });
@@ -72,7 +89,14 @@ export default function AdminPayments() {
     return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/student-documents/${path}`;
   };
 
-  const filtered = payments.filter(p => {
+  const getPayProg = (p: any): ProgrammeCode =>
+    normalizeProgrammeCode(p.programme_code || p.applications?.programme_code || p.metadata?.programme_code);
+
+  const scopedPayments = filterProgramme === 'ALL'
+    ? payments
+    : payments.filter(p => getPayProg(p) === filterProgramme);
+
+  const filtered = scopedPayments.filter(p => {
     const feeType = p.metadata?.payment_type || p.fee_type || '';
     if (filterType && feeType !== filterType) return false;
     if (search) {
@@ -84,8 +108,8 @@ export default function AdminPayments() {
     return true;
   });
 
-  // Totals by type
-  const totals = payments.reduce((acc: Record<string, number>, p) => {
+  // Totals by type (scoped to active programme filter)
+  const totals = scopedPayments.reduce((acc: Record<string, number>, p) => {
     if (p.status !== 'success') return acc;
     const type = p.metadata?.payment_type || p.fee_type || 'other';
     acc[type] = (acc[type] || 0) + Number(p.amount);
@@ -97,14 +121,14 @@ export default function AdminPayments() {
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {Object.entries(FEE_LABELS).map(([key, label]) => (
           <Card key={key}>
             <CardContent className="pt-4 pb-4">
               <p className="text-xs text-muted-foreground uppercase font-medium mb-1">{label}</p>
               <p className="text-xl font-bold">₦{(totals[key] || 0).toLocaleString()}</p>
               <p className="text-xs text-muted-foreground mt-1">
-                {payments.filter(p => (p.metadata?.payment_type || p.fee_type) === key && p.status === 'success').length} payment(s)
+                {scopedPayments.filter(p => (p.metadata?.payment_type || p.fee_type) === key && p.status === 'success').length} payment(s)
               </p>
             </CardContent>
           </Card>
@@ -113,8 +137,15 @@ export default function AdminPayments() {
 
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>Recent Payments</CardTitle><ExportPaymentRecords search={search} feeType={filterType} /></div>
-          <CardDescription>All transactions across all students.</CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>Recent Payments</CardTitle>
+            <ExportPaymentRecords search={search} feeType={filterType} programmeFilter={filterProgramme} />
+          </div>
+          <CardDescription>
+            {filterProgramme === 'ALL'
+              ? 'All transactions across IJMB & JUPEB students.'
+              : `Transactions for ${filterProgramme} students.`}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Filters */}
@@ -123,6 +154,15 @@ export default function AdminPayments() {
               <Search size={16} className="absolute left-3 top-3 text-muted-foreground" />
               <Input placeholder="Search name or reference..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
+            <select
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              value={filterProgramme}
+              onChange={e => setFilterProgramme(e.target.value as AdminProgrammeFilter)}
+            >
+              <option value="ALL">All Programmes</option>
+              <option value="IJMB">IJMB</option>
+              <option value="JUPEB">JUPEB</option>
+            </select>
             <select
               className="h-10 rounded-md border border-input bg-background px-3 text-sm"
               value={filterType}
@@ -140,6 +180,7 @@ export default function AdminPayments() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Reference</TableHead>
+                  <TableHead>Programme</TableHead>
                   <TableHead>Student</TableHead>
                   <TableHead>Fee Type</TableHead>
                   <TableHead>Amount</TableHead>
@@ -150,13 +191,15 @@ export default function AdminPayments() {
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No payments found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No payments found.</TableCell></TableRow>
                 ) : (
                   filtered.map(p => {
                     const feeType = p.metadata?.payment_type || p.fee_type || '';
+                    const prog = getPayProg(p);
                     return (
                       <TableRow key={p.id}>
                         <TableCell className="font-mono text-xs">{p.reference}</TableCell>
+                        <TableCell><ProgrammeBadge programme={prog} /></TableCell>
                         <TableCell>
                           <div className="font-medium">{p.profiles?.full_name || 'Unknown'}</div>
                           <div className="text-xs text-muted-foreground">{p.profiles?.phone}</div>

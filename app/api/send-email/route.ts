@@ -14,6 +14,9 @@ import {
   rejectionEmail,
   documentRequestEmail,
   centreRemovedEmail,
+  reminderNoApplicationEmail,
+  reminderAbandonedDraftEmail,
+  reminderPaymentPendingEmail,
 } from '@/lib/emailTemplates';
 
 // Simple in-memory rate limiter (per-IP, resets on server restart)
@@ -80,7 +83,18 @@ export async function POST(request: NextRequest) {
     isAdmin = !!(callerProfile && ['super_admin', 'coordinator', 'admin'].includes(callerProfile.role));
 
     // Admission offer, rejection, and admin emails are admin-only
-    if (['admission_offer', 'admission_letter', 'admin_direct_message', 'admin_new_registration', 'rejection', 'document_request', 'centre_removed'].includes(type) && !isAdmin) {
+    if ([
+      'admission_offer',
+      'admission_letter',
+      'admin_direct_message',
+      'admin_new_registration',
+      'rejection',
+      'document_request',
+      'centre_removed',
+      'reminder_no_application',
+      'reminder_abandoned_draft',
+      'reminder_payment_pending',
+    ].includes(type) && !isAdmin) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
   }
@@ -89,45 +103,55 @@ export async function POST(request: NextRequest) {
     let email: { html: string; subject: string } | null = null;
     let recipientEmail: string = data.email;
     let replyTo: string | undefined;
+    const programme = data.programme || 'IJMB';
 
     switch (type) {
       case 'welcome':
-        email = welcomeEmail(data.fullName, data.email);
+        email = welcomeEmail(data.fullName, data.email, programme);
         break;
       case 'application_submitted':
-        email = applicationSubmittedEmail(data.fullName, data.applicationId, data.centre, data.subjects);
+        email = applicationSubmittedEmail(data.fullName, data.applicationId, data.centre, data.subjects, programme);
         break;
       case 'account_update':
-        email = accountUpdateEmail(data.fullName, data.changeDescription);
+        email = accountUpdateEmail(data.fullName, data.changeDescription, programme);
         break;
       case 'admission_offer':
-        email = admissionOfferEmail(data.fullName, data.applicationId, data.centre, data.resumptionDate, data.subjects);
+        email = admissionOfferEmail(data.fullName, data.applicationId, data.centre, data.resumptionDate, data.subjects, programme);
         break;
       case 'admission_letter':
-        email = admissionLetterEmail(data.fullName, data.applicationId);
+        email = admissionLetterEmail(data.fullName, data.applicationId, programme);
         break;
       case 'admin_new_registration':
-        email = adminNewRegistrationEmail(data.fullName, data.email, data.phone);
+        email = adminNewRegistrationEmail(data.fullName, data.email, data.phone, programme);
         recipientEmail = 'support@ijmb.info';
         break;
       case 'admin_direct_message':
-        email = adminDirectMessageEmail(data.studentName, data.subject, data.message);
+        email = adminDirectMessageEmail(data.studentName, data.subject, data.message, programme);
         recipientEmail = data.email;
         replyTo = 'support@ijmb.info';
         break;
       case 'payment_confirmation':
-        email = paymentConfirmationEmail(data.fullName, Number(data.amount), data.reference, data.paymentType);
+        email = paymentConfirmationEmail(data.fullName, Number(data.amount), data.reference, data.paymentType, programme);
         break;
       case 'rejection':
-        email = rejectionEmail(data.fullName, data.applicationId);
+        email = rejectionEmail(data.fullName, data.applicationId, programme);
         break;
       case 'document_request':
-        email = documentRequestEmail(data.studentName, data.message, `${process.env.NEXT_PUBLIC_SUPABASE_URL ? 'https://www.ijmb.info' : 'https://www.ijmb.info'}/dashboard?tab=documents`);
+        email = documentRequestEmail(data.studentName, data.message, 'https://www.ijmb.info/dashboard?tab=documents', programme);
         recipientEmail = data.email;
         break;
       case 'centre_removed':
-        email = centreRemovedEmail(data.fullName, 'https://www.ijmb.info/dashboard');
+        email = centreRemovedEmail(data.fullName, 'https://www.ijmb.info/dashboard', programme);
         recipientEmail = data.email;
+        break;
+      case 'reminder_no_application':
+        email = reminderNoApplicationEmail(data.fullName, programme);
+        break;
+      case 'reminder_abandoned_draft':
+        email = reminderAbandonedDraftEmail(data.fullName, programme);
+        break;
+      case 'reminder_payment_pending':
+        email = reminderPaymentPendingEmail(data.fullName, programme, data.formFeeAmount);
         break;
       default:
         return NextResponse.json({ message: `Unknown email type: ${type}` }, { status: 400 });
