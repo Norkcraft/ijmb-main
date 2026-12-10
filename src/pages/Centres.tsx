@@ -6,7 +6,8 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import FAQSection from "@/components/FAQSection";
 import CTASection from "@/components/CTASection";
 import InternalLinks from "@/components/InternalLinks";
-import { MapPin, CheckCircle, Search, School } from "lucide-react";
+import { NIGERIA_STATES, NIGERIA_REGIONS } from "@/data/nigeriaLocations";
+import { MapPin, CheckCircle, Search, School, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const yr = new Date().getFullYear();
@@ -78,6 +79,42 @@ const Centres = () => (
                     </span>
                     <Search size={16} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                   </Link>
+                ))}
+              </div>
+
+              <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-5 mb-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <p className="font-bold text-indigo-950">Looking for JUPEB across all 36 states &amp; FCT?</p>
+                  <p className="text-sm text-indigo-900/80">Explore our nationwide JUPEB directory covering every Nigerian state.</p>
+                </div>
+                <Link href="/jupeb-centres-in-nigeria" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-700 text-white text-sm font-semibold hover:bg-indigo-800 shrink-0">
+                  JUPEB 36-State Directory <ArrowRight size={14} />
+                </Link>
+              </div>
+
+              <h2 className="text-2xl font-heading font-bold mt-10 mb-4">Browse IJMB Guides by All 36 States &amp; FCT</h2>
+              <p className="text-muted-foreground mb-6 text-sm">
+                Our 10 flagship physical IJMB campuses serve students nationwide—select any state below for nearby campus routing, accepting universities, and online registration steps.
+              </p>
+              <div className="space-y-6 mb-10">
+                {NIGERIA_REGIONS.map((region) => (
+                  <div key={region}>
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">{region}</h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                      {NIGERIA_STATES.filter((s) => s.region === region).map((st) => (
+                        <Link
+                          key={st.slug}
+                          href={`/ijmb-in-${st.slug}`}
+                          className="flex items-center justify-between px-3 py-2.5 border rounded-lg bg-card hover:border-primary/50 text-xs font-medium transition-colors"
+                        >
+                          <span className="truncate">{st.name}</span>
+                          {st.hasDirectIjmbCentre && (
+                            <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold shrink-0">Campus</span>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
 

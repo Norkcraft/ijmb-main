@@ -8,6 +8,11 @@ const nextConfig = {
         source: '/ijmb-in-:city',
         destination: '/ijmb-city/:city',
       },
+      {
+        // Rewrite /jupeb-in-lagos → /jupeb-state/lagos for all 36 states + FCT
+        source: '/jupeb-in-:state',
+        destination: '/jupeb-state/:state',
+      },
     ];
   },
   images: {

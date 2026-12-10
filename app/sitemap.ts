@@ -1,20 +1,14 @@
 import type { MetadataRoute } from 'next';
 import { blogPosts } from '@/data/blogPosts';
+import { ALL_IJMB_LOCATION_SLUGS, ALL_STATE_SLUGS } from '@/data/nigeriaLocations';
 
 const BASE_URL = 'https://www.ijmb.info';
-
-const cities = [
-  'lagos', 'abuja', 'ibadan', 'ilorin', 'port-harcourt', 'benin', 'kano',
-  'kaduna', 'jos', 'enugu', 'owerri', 'aba', 'uyo', 'akure', 'ado-ekiti',
-  'abeokuta', 'osogbo', 'minna', 'lokoja', 'makurdi', 'anambra', 'awka',
-  'onitsha', 'asaba', 'calabar', 'warri', 'sokoto', 'zaria',
-];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: BASE_URL,
-      lastModified: new Date('2026-04-30'),
+      lastModified: new Date('2026-12-10'),
       changeFrequency: 'weekly',
       priority: 1.0,
     },
@@ -26,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE_URL}/ijmb-registration`,
-      lastModified: new Date('2026-04-01'),
+      lastModified: new Date('2026-12-10'),
       changeFrequency: 'monthly',
       priority: 0.95,
     },
@@ -44,7 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE_URL}/ijmb-centres-in-nigeria`,
-      lastModified: new Date('2026-04-01'),
+      lastModified: new Date('2026-12-10'),
       changeFrequency: 'monthly',
       priority: 0.9,
     },
@@ -79,6 +73,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${BASE_URL}/universities-accepting-jupeb`,
+      lastModified: new Date('2026-12-10'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${BASE_URL}/ijmb-vs-jupeb`,
+      lastModified: new Date('2026-12-10'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
       url: `${BASE_URL}/ijmb-vs-jamb`,
       lastModified: new Date('2026-03-01'),
       changeFrequency: 'monthly',
@@ -92,7 +98,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE_URL}/blog`,
-      lastModified: new Date('2026-04-13'),
+      lastModified: new Date('2026-12-10'),
       changeFrequency: 'weekly',
       priority: 0.85,
     },
@@ -106,7 +112,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE_URL}/register`,
-      lastModified: new Date('2026-04-01'),
+      lastModified: new Date('2026-12-10'),
       changeFrequency: 'monthly',
       priority: 0.8,
     },
@@ -118,9 +124,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  const cityPages: MetadataRoute.Sitemap = cities.map((city) => ({
-    url: `${BASE_URL}/ijmb-city/${city}`,
-    lastModified: new Date('2026-03-01'),
+  // Canonical user-facing URLs (/ijmb-in-{slug}) for all 37 states + 28 legacy city hubs
+  const ijmbLocationPages: MetadataRoute.Sitemap = ALL_IJMB_LOCATION_SLUGS.map((slug) => ({
+    url: `${BASE_URL}/ijmb-in-${slug}`,
+    lastModified: new Date('2026-12-10'),
+    changeFrequency: 'monthly',
+    priority: 0.75,
+  }));
+
+  // Canonical user-facing URLs (/jupeb-in-{state}) for all 36 Nigerian states + FCT Abuja
+  const jupebStatePages: MetadataRoute.Sitemap = ALL_STATE_SLUGS.map((state) => ({
+    url: `${BASE_URL}/jupeb-in-${state}`,
+    lastModified: new Date('2026-12-10'),
     changeFrequency: 'monthly',
     priority: 0.75,
   }));
@@ -132,5 +147,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...cityPages, ...blogPages];
+  return [...staticPages, ...ijmbLocationPages, ...jupebStatePages, ...blogPages];
 }

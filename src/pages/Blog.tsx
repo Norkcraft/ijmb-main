@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from "next/link";
 import { Calendar, User, ArrowRight, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -9,45 +9,88 @@ import { Badge } from '@/components/ui/badge';
 import SEOHead from '@/components/SEOHead';
 import { blogPosts } from '@/data/blogPosts';
 
+const CATEGORIES = [
+  { key: 'ALL', label: 'All Guides' },
+  { key: 'JUPEB', label: 'JUPEB' },
+  { key: 'IJMB', label: 'IJMB' },
+  { key: 'Direct Entry', label: 'Direct Entry' },
+  { key: 'Comparison', label: 'Comparison' },
+  { key: 'Subjects', label: 'Subjects & Exams' },
+] as const;
+
 const Blog = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
-  const filteredPosts = blogPosts.filter(post =>
-    post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    post.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const filteredPosts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return [...blogPosts]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .filter((post) => {
+        const matchesSearch =
+          !q ||
+          post.title.toLowerCase().includes(q) ||
+          post.excerpt.toLowerCase().includes(q) ||
+          post.tags.some((t) => t.toLowerCase().includes(q));
+
+        const matchesCategory =
+          selectedCategory === 'ALL' ||
+          post.tags.some((t) => t.toLowerCase().includes(selectedCategory.toLowerCase())) ||
+          post.title.toLowerCase().includes(selectedCategory.toLowerCase());
+
+        return matchesSearch && matchesCategory;
+      });
+  }, [searchQuery, selectedCategory]);
 
   return (
     <>
       <SEOHead
-        title="IJMB Blog – Latest News, Admission Updates & Guides"
-        description="Stay updated with the latest IJMB news, admission guides, direct entry tips, and university requirements. Your #1 resource for IJMB information."
+        title="IJMB & JUPEB Blog – Latest News, Admission Updates & Guides"
+        description="Stay updated with IJMB and JUPEB news, admission guides, direct entry tips, 36-state centres, and university requirements."
         canonical="https://www.ijmb.info/blog"
-        keywords="IJMB news, IJMB updates, direct entry admission, IJMB guide, university admission, Nigeria education blog"
+        keywords="IJMB blog, JUPEB blog, direct entry admission, JUPEB guide, IJMB guide, Nigeria education blog"
       />
 
       <div className="min-h-screen bg-muted/20 pb-20">
         {/* Header */}
         <div className="bg-primary text-primary-foreground py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight">IJMB Blog & Updates</h1>
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight">IJMB &amp; JUPEB Blog &amp; Guides</h1>
             <p className="text-xl opacity-90 max-w-2xl mx-auto">
-              Expert guides, admission news, and educational resources to help you secure 200-level admission.
+              Expert guides on IJMB &amp; JUPEB registration, fees, study centres across all 36 states, and 200-level Direct Entry admission.
             </p>
           </div>
         </div>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-          {/* Search */}
-          <div className="max-w-md mx-auto relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            <Input
-              placeholder="Search articles..."
-              className="pl-10 bg-background"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+          {/* Search + Category Pills */}
+          <div className="space-y-4">
+            <div className="max-w-md mx-auto relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search JUPEB, IJMB, Medicine, Law, Lagos..."
+                className="pl-10 bg-background"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-2">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.key)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    selectedCategory === cat.key
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-background border text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Blog Grid */}
@@ -102,8 +145,8 @@ const Blog = () => {
             </div>
           ) : (
             <div className="text-center py-12">
-              <p className="text-muted-foreground text-lg">No articles found matching your search.</p>
-              <Button variant="link" onClick={() => setSearchQuery('')}>Clear search</Button>
+              <p className="text-muted-foreground text-lg">No articles found matching your filter.</p>
+              <Button variant="link" onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }}>Clear filters</Button>
             </div>
           )}
         </main>

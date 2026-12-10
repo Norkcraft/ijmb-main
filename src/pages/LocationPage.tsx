@@ -12,6 +12,7 @@ import CTASection from "@/components/CTASection";
 import InternalLinks from "@/components/InternalLinks";
 import outdoorStudy from "@/assets/02-ijmb-outdoor-group-study.png";
 import geographyFieldStudy from "@/assets/10-ijmb-geography-field-study.png";
+import { NIGERIA_STATES_BY_SLUG, getStateSlugForLocation } from "@/data/nigeriaLocations";
 import { ArrowRight, CheckCircle, MapPin, Star, GraduationCap } from "lucide-react";
 
 const yr = new Date().getFullYear();
@@ -242,7 +243,19 @@ const LocationPage = ({ city: cityProp }: { city?: string }) => {
     return (pathPart || "").toLowerCase();
   }, [cityProp, params, pathname]);
 
-  const data = cityData[slug];
+  const matchedStateSlug = getStateSlugForLocation(slug);
+  const matchedState = matchedStateSlug ? NIGERIA_STATES_BY_SLUG[matchedStateSlug] : undefined;
+
+  const data: CityInfo | undefined = cityData[slug] ?? (matchedState ? {
+    state: matchedState.name,
+    desc: matchedState.desc,
+    highlights: matchedState.highlights,
+    universities: matchedState.universities,
+    tip: matchedState.tipIjmb,
+    region: matchedState.region,
+    population: matchedState.population,
+    uniqueIntro: matchedState.uniqueIntroIjmb,
+  } : undefined);
 
   const cityName = slug
     .split("-")
@@ -543,7 +556,55 @@ const LocationPage = ({ city: cityProp }: { city?: string }) => {
                 </div>
               </div>
 
-              <InternalLinks />
+              {/* Cross-link to JUPEB & Nearby States */}
+              {matchedState && (
+                <div className="space-y-6">
+                  <div className="p-5 rounded-xl border border-indigo-200 bg-indigo-50/70 space-y-2">
+                    <p className="font-heading font-bold text-base text-indigo-950">
+                      Also Considering JUPEB in {matchedState.name}?
+                    </p>
+                    <p className="text-sm text-indigo-900/85">
+                      {matchedState.hasDirectIjmbCentre
+                        ? `${matchedState.name} has active campus access for both IJMB and JUPEB.`
+                        : `IJMB lectures run via our nearest regional hub (${matchedState.nearestIjmbHub}), while JUPEB is also directly accessible in ${matchedState.capital}, ${matchedState.name}.`}{" "}
+                      Explore{" "}
+                      <Link href={`/jupeb-in-${matchedState.slug}`} className="font-bold underline hover:text-indigo-700">
+                        JUPEB in {matchedState.name}
+                      </Link>{" "}
+                      or compare both routes in{" "}
+                      <Link href="/ijmb-vs-jupeb" className="font-bold underline hover:text-indigo-700">
+                        IJMB vs JUPEB
+                      </Link>
+                      .
+                    </p>
+                  </div>
+
+                  {matchedState.nearbySlugs.length > 0 && (
+                    <div>
+                      <h3 className="text-lg font-heading font-bold mb-3">
+                        IJMB in Nearby States
+                      </h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {matchedState.nearbySlugs
+                          .map((ns) => NIGERIA_STATES_BY_SLUG[ns])
+                          .filter(Boolean)
+                          .map((ns) => (
+                            <Link
+                              key={ns.slug}
+                              href={`/ijmb-in-${ns.slug}`}
+                              className="flex items-center gap-2 p-3 border rounded-xl bg-card hover:border-primary/40 transition-colors text-sm font-medium"
+                            >
+                              <MapPin size={14} className="text-primary shrink-0" />
+                              <span>{ns.name}</span>
+                            </Link>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <InternalLinks exclude={`/ijmb-in-${slug}`} />
             </div>
 
             {/* Sidebar */}
@@ -571,7 +632,7 @@ const LocationPage = ({ city: cityProp }: { city?: string }) => {
                     <p className="flex items-center gap-2"><CheckCircle size={14} /> {data.universities.length}+ universities accepting IJMB</p>
                   </div>
                   <Link
-                    href="/register"
+                    href="/register?programme=ijmb"
                     className="block w-full text-center px-6 py-3 font-bold rounded-lg cta-gradient text-accent-foreground hover:opacity-90 transition-opacity"
                   >
                     Apply Now <ArrowRight size={16} className="inline ml-1" />

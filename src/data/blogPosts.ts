@@ -1,3 +1,5 @@
+import { jupebAndSeoBlogPosts } from './jupebAndSeoBlogPosts';
+
 export interface BlogPost {
   id: string;
   slug: string;
@@ -1028,7 +1030,7 @@ export const blogPosts: BlogPost[] = [
     tags: ['Law', 'LLB', 'Direct Entry', 'IJMB']
   },
   {
-    id: '11',
+    id: '25',
     slug: 'ijmb-in-anambra-state',
     title: 'IJMB in Anambra State 2026 – Centres, Fees & How to Register',
     excerpt: 'Complete guide to IJMB registration in Anambra State. Find accredited IJMB study centres in Awka and Onitsha, registration fees, requirements, and how to apply online.',
@@ -1113,7 +1115,7 @@ export const blogPosts: BlogPost[] = [
     tags: ['Anambra', 'IJMB Centres', 'South-East', 'Registration']
   },
   {
-    id: '12',
+    id: '26',
     slug: 'ijmb-grading-system-point-calculation',
     title: 'IJMB Grading System & Point Calculation 2026 – What Score Do You Need?',
     excerpt: 'Understand the IJMB grading system and how ABU Zaria calculates your points. Learn what scores you need for Medicine, Law, Engineering and other courses.',
@@ -1180,7 +1182,7 @@ export const blogPosts: BlogPost[] = [
     tags: ['IJMB Grades', 'Point System', 'Results', 'Direct Entry']
   },
   {
-    id: '13',
+    id: '27',
     slug: 'ijmb-direct-entry-medicine-2026',
     title: 'IJMB for Medicine 2026 – How to Get Into MBBS Through Direct Entry',
     excerpt: 'Can you study Medicine through IJMB direct entry? Yes. Learn the subject combinations, minimum points, and universities accepting IJMB for MBBS in Nigeria.',
@@ -1801,5 +1803,6 @@ export const blogPosts: BlogPost[] = [
 
       <p>Read more: <a href='/ijmb-centres-in-nigeria'>All IJMB Centres</a> | <a href='/ijmb-city/ilorin'>IJMB in Ilorin</a> | <a href='/ijmb-centre-oko-anambra'>Our Oko, Anambra Centre</a> | <a href='/blog/ijmb-in-abuja-centres-registration'>IJMB in Abuja</a></p>
     `
-  }
+  },
+  ...jupebAndSeoBlogPosts,
 ];

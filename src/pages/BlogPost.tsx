@@ -6,9 +6,13 @@ import { ArrowLeft, User, Calendar, Tag, Share2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import SEOHead from '@/components/SEOHead';
+import InternalLinks from '@/components/InternalLinks';
 import { blogPosts } from '@/data/blogPosts';
 import NotFound from '@/pages/NotFound';
 import { toast } from 'sonner';
+
+const yr = new Date().getFullYear();
+const YEAR = `${yr}/${yr + 1}`;
 
 const BlogPost = ({ slug: slugProp }: { slug?: string }) => {
   const params = useParams();
@@ -53,10 +57,13 @@ const BlogPost = ({ slug: slugProp }: { slug?: string }) => {
     }]
   };
 
+  const isJupebPost = post.slug.includes('jupeb') || post.tags.some((t) => t.toLowerCase() === 'jupeb');
+  const isComparison = post.slug.includes('ijmb-vs-jupeb') || (post.tags.includes('JUPEB') && post.tags.includes('IJMB'));
+
   // Related posts (simple implementation: same tags)
   const relatedPosts = blogPosts
     .filter(p => p.id !== post.id && p.tags.some(t => post.tags.includes(t)))
-    .slice(0, 3);
+    .slice(0, 4);
 
   return (
     <>
@@ -121,21 +128,36 @@ const BlogPost = ({ slug: slugProp }: { slug?: string }) => {
                 </Button>
               </div>
             </div>
+
+            <InternalLinks />
           </main>
 
           {/* Sidebar */}
           <aside className="lg:col-span-4 space-y-8">
             {/* CTA Box */}
-            <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 sticky top-24">
-              <h3 className="text-xl font-bold mb-2 text-primary">Ready to Apply?</h3>
-              <p className="text-muted-foreground mb-4">
-                Join thousands of students securing 200-level admission into Nigerian universities through IJMB.
+            <div className={`rounded-xl p-6 sticky top-24 border ${isJupebPost && !isComparison ? 'bg-indigo-50/70 border-indigo-200' : 'bg-primary/5 border-primary/20'}`}>
+              <h3 className={`text-xl font-bold mb-2 ${isJupebPost && !isComparison ? 'text-indigo-800' : 'text-primary'}`}>Ready to Apply?</h3>
+              <p className="text-muted-foreground mb-4 text-sm">
+                {isComparison
+                  ? 'Choose between IJMB and JUPEB to gain 200-level Direct Entry admission without JAMB UTME.'
+                  : isJupebPost
+                    ? 'Register for JUPEB across all 36 states + FCT Abuja and secure 200-level Direct Entry admission without UTME.'
+                    : 'Join thousands of students securing 200-level admission into Nigerian universities through IJMB.'}
               </p>
-              <Button asChild className="w-full cta-gradient font-bold text-lg h-12">
-                <Link href="/ijmb-registration">Register Now</Link>
-              </Button>
+              <div className="space-y-2">
+                <Button asChild className={`w-full font-bold text-base h-11 ${isJupebPost && !isComparison ? 'bg-indigo-700 hover:bg-indigo-800 text-white' : 'cta-gradient'}`}>
+                  <Link href={isJupebPost && !isComparison ? '/register?programme=jupeb' : '/register?programme=ijmb'}>
+                    {isJupebPost && !isComparison ? 'Apply for JUPEB Now' : 'Apply for IJMB Now'}
+                  </Link>
+                </Button>
+                {isComparison && (
+                  <Button asChild variant="outline" className="w-full font-bold text-base h-11 border-indigo-300 text-indigo-800 hover:bg-indigo-50">
+                    <Link href="/register?programme=jupeb">Apply for JUPEB Now</Link>
+                  </Button>
+                )}
+              </div>
               <p className="text-xs text-center mt-3 text-muted-foreground">
-                Registration for 2024/2025 session is ongoing.
+                Registration for {YEAR} session is ongoing.
               </p>
             </div>
 

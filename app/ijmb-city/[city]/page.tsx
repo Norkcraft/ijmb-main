@@ -1,40 +1,60 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import LocationPage from '@/pages/LocationPage';
+import {
+  ALL_IJMB_LOCATION_SLUGS,
+  NIGERIA_STATES_BY_SLUG,
+  getStateSlugForLocation,
+} from '@/data/nigeriaLocations';
 
 export const dynamicParams = true;
 
 const yr = new Date().getFullYear();
 const YEAR = `${yr}/${yr + 1}`;
 
-const cities = [
-  'lagos', 'abuja', 'ibadan', 'ilorin', 'port-harcourt', 'benin', 'kano',
-  'kaduna', 'jos', 'enugu', 'owerri', 'aba', 'uyo', 'akure', 'ado-ekiti',
-  'abeokuta', 'osogbo', 'minna', 'lokoja', 'makurdi', 'anambra', 'awka',
-  'onitsha', 'asaba', 'calabar', 'warri', 'sokoto', 'zaria',
-];
-
-export async function generateStaticParams() {
-  return cities.map((city) => ({ city }));
-}
-
-export async function generateMetadata({ params }: { params: { city: string } }): Promise<Metadata> {
-  const cityName = (params.city ?? '')
+function formatLocationName(slug: string): string {
+  const directState = NIGERIA_STATES_BY_SLUG[slug];
+  if (directState) return directState.name;
+  return slug
     .split('-')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ');
+}
+
+export async function generateStaticParams() {
+  return ALL_IJMB_LOCATION_SLUGS.map((city) => ({ city }));
+}
+
+export async function generateMetadata({ params }: { params: { city: string } }): Promise<Metadata> {
+  const slug = (params.city ?? '').toLowerCase();
+  const cityName = formatLocationName(slug);
+  const stateSlug = getStateSlugForLocation(slug);
+  const stateInfo = stateSlug ? NIGERIA_STATES_BY_SLUG[stateSlug] : undefined;
 
   return {
     title: `IJMB in ${cityName} ${YEAR} – Accredited Study Centres & Registration`,
-    description: `Find accredited IJMB study centres in ${cityName}. Register for IJMB ${YEAR}, gain direct entry into 200 level without UTME. Fees, requirements and how to apply in ${cityName}.`,
-    keywords: [`IJMB in ${cityName}`, `IJMB centres in ${cityName}`, `IJMB ${cityName}`, `register IJMB ${cityName}`, `IJMB 2026 ${cityName}`, `direct entry ${cityName}`],
+    description: stateInfo
+      ? `Register for IJMB in ${cityName}, ${stateInfo.stateFullName} for ${YEAR}. Gain Direct Entry into 200 Level at ${stateInfo.universities[0]} and universities nationwide without UTME.`
+      : `Find accredited IJMB study centres in ${cityName}. Register for IJMB ${YEAR}, gain direct entry into 200 level without UTME. Fees, requirements and how to apply in ${cityName}.`,
+    keywords: [
+      `IJMB in ${cityName}`,
+      `IJMB centres in ${cityName}`,
+      `IJMB ${cityName}`,
+      `register IJMB ${cityName}`,
+      `IJMB ${yr} ${cityName}`,
+      `direct entry ${cityName}`,
+    ],
     // Canonical always points to the user-facing /ijmb-in-{city} URL
-    alternates: { canonical: `https://www.ijmb.info/ijmb-in-${params.city}` },
-    robots: { index: true, follow: true },
+    alternates: { canonical: `https://www.ijmb.info/ijmb-in-${slug}` },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large' },
+    },
     openGraph: {
       title: `IJMB in ${cityName} ${YEAR} – Accredited Centres & Registration`,
-      description: `Accredited IJMB study centres in ${cityName}. Register online for ${YEAR} session and gain direct entry into 200 level.`,
-      url: `https://www.ijmb.info/ijmb-in-${params.city}`,
+      description: `Accredited IJMB study centres serving ${cityName}. Register online for ${YEAR} session and gain direct entry into 200 level.`,
+      url: `https://www.ijmb.info/ijmb-in-${slug}`,
       images: [{ url: 'https://www.ijmb.info/ijmb-logo.jpeg', width: 400, height: 400, alt: `IJMB in ${cityName}` }],
     },
     twitter: {
@@ -46,7 +66,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   };
 }
 
-const validCities = new Set(cities);
+const validCities = new Set(ALL_IJMB_LOCATION_SLUGS);
 
 export default function CityLocationPage({ params }: { params: { city: string } }) {
   const city = (params.city ?? '').toLowerCase();
