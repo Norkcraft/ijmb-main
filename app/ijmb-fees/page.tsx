@@ -5,8 +5,8 @@ const yr = new Date().getFullYear();
 const YEAR = `${yr}/${yr + 1}`;
 
 export const metadata: Metadata = {
-  title: `IJMB Form Price & Fees ${YEAR} – Complete Cost Breakdown`,
-  description: 'How much is IJMB form in 2026? IJMB registration form fee is ₦10,000. Tuition fee ₦350,000. Hostel fee ₦150,000. Full cost breakdown for 2026/2027 session.',
+  title: `IJMB Registration Form Fee ${YEAR} – How to Apply`,
+  description: 'How much is IJMB form in 2026? The IJMB registration form fee is ₦10,000 for the 2026/2027 session. Start your application online and contact us for centre fee details.',
   keywords: ['IJMB form price 2026', 'IJMB fees Nigeria', 'how much is IJMB form', 'IJMB registration fee', 'IJMB tuition fee', 'IJMB cost 2026 2027'],
   alternates: { canonical: 'https://www.ijmb.info/ijmb-fees' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large' } },

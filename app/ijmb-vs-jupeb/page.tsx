@@ -6,7 +6,7 @@ const YEAR = `${yr}/${yr + 1}`;
 
 export const metadata: Metadata = {
   title: `IJMB vs JUPEB ${YEAR} – Fees, Centres, Acceptance & Which Is Better`,
-  description: `Compare IJMB vs JUPEB side by side for ${YEAR}: ABU vs UNILAG moderation, fees (₦10k vs ₦20k form; ₦350k vs ₦500k tuition), 36-state centres, and Direct Entry cut-offs.`,
+  description: `Compare IJMB vs JUPEB side by side for ${YEAR}: ABU vs UNILAG moderation, form fees (₦10,000 vs ₦20,000), 36-state centres, and Direct Entry cut-offs.`,
   keywords: [
     'IJMB vs JUPEB',
     'difference between IJMB and JUPEB',
@@ -60,7 +60,7 @@ const jsonLd = {
           name: 'Which is cheaper between IJMB and JUPEB?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'On our portal, IJMB form fee is ₦10,000 and tuition is ₦350,000, while JUPEB form fee is ₦20,000 and tuition is ₦500,000 across all 36 states + FCT.',
+            text: 'On our portal, the IJMB registration form fee is ₦10,000 and the JUPEB registration form fee is ₦20,000 across all 36 states + FCT. Full centre tuition and optional hostel schedules are provided upon admission or via support@ijmb.info.',
           },
         },
       ],

@@ -5,8 +5,8 @@ const yr = new Date().getFullYear();
 const YEAR = `${yr}/${yr + 1}`;
 
 export const metadata: Metadata = {
-  title: `JUPEB Fees in Nigeria ${YEAR} – Form, Acceptance, Tuition & Hostel`,
-  description: `JUPEB registration form is ₦20,000, acceptance fee ₦30,000, tuition ₦500,000, hostel ₦150,000, and exam fee ₦50,000 for ${YEAR}.`,
+  title: `JUPEB Registration Form Fee ${YEAR} – How to Apply`,
+  description: `JUPEB registration form fee is ₦20,000 for the ${YEAR} academic session across all 36 states & FCT. Start your application online and contact support@ijmb.info for full centre fee details.`,
   keywords: [
     'JUPEB fees in Nigeria',
     'JUPEB form price 2026',
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.ijmb.info/jupeb-fees' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large' } },
   openGraph: {
-    title: `JUPEB Fees in Nigeria ${YEAR} – Complete Fee Breakdown`,
-    description: `Form fee ₦20,000, Acceptance ₦30,000, Tuition ₦500,000, Hostel ₦150,000, Exam ₦50,000.`,
+    title: `JUPEB Registration Form Fee ${YEAR} – How to Apply`,
+    description: 'JUPEB registration form fee is ₦20,000. Contact support@ijmb.info or check your student dashboard after admission for full programme fee details.',
     url: 'https://www.ijmb.info/jupeb-fees',
     images: [{ url: 'https://www.ijmb.info/ijmb-logo.jpeg', width: 400, height: 400, alt: `JUPEB Fees ${YEAR}` }],
   },

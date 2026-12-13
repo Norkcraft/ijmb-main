@@ -230,7 +230,7 @@ export const blogPosts: BlogPost[] = [
       <p>The registration portal for the current session is scheduled to close on <strong>Friday, May 29th, 2026</strong>. Lectures at all accredited study centres will commence fully by June 2026.</p>
 
       <h3>Is Late Registration Available?</h3>
-      <p>Late registration may be available for a short period after the closing date, but it usually attracts an additional <strong>Late Entry Fee of ₦5,000</strong>. To save cost and ensure you don't miss introductory lectures, we strongly advise registering before the deadline.</p>
+      <p>Late registration may be available for a short period after the closing date, subject to late-entry approval. To avoid any extra processing delays and ensure you don't miss introductory lectures, we strongly advise registering before the deadline.</p>
 
       <h3>Action Required</h3>
       <p>If you have not yet registered, please visit the <a href="/ijmb-registration" class="text-primary font-medium">Application Page</a> immediately to start your process. You can fill the form and make payment instantly to secure your slot.</p>
@@ -244,32 +244,24 @@ export const blogPosts: BlogPost[] = [
     id: '7',
     slug: 'ijmb-form-price-breakdown-2026',
     title: 'IJMB Form Price & Fee Breakdown 2026',
-    excerpt: 'Detailed breakdown of IJMB fees for 2026 including form price, tuition, acceptance fees, and hostel accommodation. Plan your budget effectively.',
+    excerpt: 'Detailed breakdown of the IJMB 2026 registration form fee (₦10,000) and how tuition and optional hostel fees are shared upon admission.',
     content: `
-      <h2>IJMB Fees 2026 – Full Breakdown</h2>
-      <p>Here is a clear and transparent breakdown of all fees for the IJMB programme for the 2026/2027 session.</p>
+      <h2>IJMB Registration Form Fee 2026</h2>
+      <p>Here is what you need to pay to begin your IJMB registration for the 2026/2027 academic session.</p>
 
       <h3>1. Registration Form Fee</h3>
       <p><strong>₦10,000</strong> (one-time, paid online at registration)</p>
-      <p>This is the fee paid to purchase the application form and create your student profile on the portal.</p>
+      <p>This is the official fee paid to purchase the application form and create your student profile on the portal.</p>
 
-      <h3>2. Tuition Fee</h3>
-      <p><strong>₦350,000</strong> per session</p>
-      <p>Covers the full 9-month academic programme including lectures and internal examinations. Most centres allow instalment payments.</p>
+      <h3>2. Tuition &amp; Optional Hostel Fees</h3>
+      <p>Tuition and optional hostel accommodation fees vary by study centre and are displayed directly on your student dashboard once your application is admitted, or upon request via <a href="mailto:support@ijmb.info">support@ijmb.info</a>.</p>
 
-      <h3>3. Hostel Accommodation</h3>
-      <p><strong>₦150,000</strong> per session (optional)</p>
-      <p>For students who require on-campus accommodation. Students living off-campus do not pay this fee.</p>
-
-      <h3>Total Cost Summary</h3>
+      <h3>Fee Summary</h3>
       <table>
         <thead><tr><th>Fee</th><th>Amount</th></tr></thead>
         <tbody>
-          <tr><td>Registration Form</td><td>₦10,000</td></tr>
-          <tr><td>Tuition Fee</td><td>₦350,000</td></tr>
-          <tr><td>Hostel (optional)</td><td>₦150,000</td></tr>
-          <tr><td><strong>Total (without hostel)</strong></td><td><strong>₦360,000</strong></td></tr>
-          <tr><td><strong>Total (with hostel)</strong></td><td><strong>₦510,000</strong></td></tr>
+          <tr><td>Registration Form Fee</td><td>₦10,000</td></tr>
+          <tr><td>Tuition &amp; Optional Hostel Fees</td><td>Provided upon admission / via support@ijmb.info</td></tr>
         </tbody>
       </table>
     `,
@@ -310,7 +302,7 @@ export const blogPosts: BlogPost[] = [
             <tr><td class="border border-gray-300 px-4 py-2 font-medium">University Acceptance</td><td class="border border-gray-300 px-4 py-2">200+ universities nationwide</td><td class="border border-gray-300 px-4 py-2">100+ mainly UNILAG affiliates</td></tr>
             <tr><td class="border border-gray-300 px-4 py-2 font-medium">Northern Nigeria Acceptance</td><td class="border border-gray-300 px-4 py-2">Excellent — preferred choice</td><td class="border border-gray-300 px-4 py-2">Limited acceptance</td></tr>
             <tr><td class="border border-gray-300 px-4 py-2 font-medium">Certificate Validity</td><td class="border border-gray-300 px-4 py-2">Lifetime (no expiry)</td><td class="border border-gray-300 px-4 py-2">Lifetime (no expiry)</td></tr>
-            <tr><td class="border border-gray-300 px-4 py-2 font-medium">Form Fee</td><td class="border border-gray-300 px-4 py-2">₦10,000</td><td class="border border-gray-300 px-4 py-2">₦10,000–₦15,000</td></tr>
+            <tr><td class="border border-gray-300 px-4 py-2 font-medium">Form Fee</td><td class="border border-gray-300 px-4 py-2">₦10,000</td><td class="border border-gray-300 px-4 py-2">₦20,000</td></tr>
           </tbody>
         </table>
       </div>
@@ -846,12 +838,10 @@ export const blogPosts: BlogPost[] = [
       </ul>
 
       <h2>What Are the Fees for IJMB in Abuja?</h2>
-      <p>Due to the higher cost of living in Abuja, IJMB programme fees tend to be slightly higher than in other Nigerian cities:</p>
+      <p>To begin your IJMB registration for Abuja, only the online application form fee is required upfront:</p>
       <ul>
-        <li><strong>Registration Form:</strong> ₦10,000 (standard nationwide)</li>
-        <li><strong>Acceptance Fee:</strong> ₦25,000 – ₦40,000</li>
-        <li><strong>Tuition Fee:</strong> ₦350,000 per session</li>
-        <li><strong>Hostel:</strong> ₦150,000 per session</li>
+        <li><strong>Registration Form Fee:</strong> ₦10,000 (standard nationwide)</li>
+        <li><strong>Tuition &amp; Optional Hostel Fees:</strong> Provided on your student dashboard upon admission or via <a href="mailto:support@ijmb.info">support@ijmb.info</a></li>
       </ul>
 
       <h2>Universities Close to Abuja That Accept IJMB</h2>
@@ -1056,16 +1046,14 @@ export const blogPosts: BlogPost[] = [
         <li>Form fee payment receipt</li>
       </ul>
 
-      <h2>IJMB Fees in Anambra State 2026</h2>
+      <h2>IJMB Registration Form Fee in Anambra State 2026</h2>
       <table>
         <thead><tr><th>Fee Type</th><th>Amount</th></tr></thead>
         <tbody>
           <tr><td>Application/Form Fee</td><td>₦10,000</td></tr>
-          <tr><td>Tuition Fee (per session)</td><td>₦350,000</td></tr>
-          <tr><td>Hostel Accommodation (optional)</td><td>₦150,000</td></tr>
         </tbody>
       </table>
-      <p><em>Note: Fees may vary slightly by centre. Contact the Anambra City Centre directly for the most up-to-date fee schedule.</em></p>
+      <p><em>Note: Tuition and optional hostel fee details vary by centre and are issued on your student dashboard upon admission or via <a href="mailto:support@ijmb.info">support@ijmb.info</a>.</em></p>
 
       <h2>Popular IJMB Subject Combinations in Anambra</h2>
       <p>Students from Anambra commonly register for the following IJMB subject combinations:</p>
@@ -1611,12 +1599,10 @@ export const blogPosts: BlogPost[] = [
         <li><strong>University Direct Entry (JAMB DE):</strong> January–March 2027/2028</li>
       </ul>
 
-      <h2>Registration Fees for 2026/2027</h2>
+      <h2>Registration Form Fee for 2026/2027</h2>
       <ul>
         <li><strong>Registration Form Fee:</strong> ₦10,000 (paid online at registration)</li>
-        <li><strong>Tuition Fee:</strong> ₦350,000 per session (payable in instalments at most centres)</li>
-        <li><strong>Hostel Accommodation:</strong> ₦150,000 per session (optional)</li>
-        <li><strong>Acceptance Fee:</strong> ₦15,000 (paid after admission offer)</li>
+        <li><strong>Tuition &amp; Optional Hostel Fees:</strong> Full centre fee schedules are displayed on your student dashboard upon admission or via <a href="mailto:support@ijmb.info">support@ijmb.info</a></li>
       </ul>
 
       <h2>Available Centres for 2026/2027</h2>

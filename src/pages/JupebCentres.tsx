@@ -21,7 +21,7 @@ const faqs = [
   },
   {
     question: "Is hostel accommodation available at JUPEB centres?",
-    answer: "Yes, optional hostel accommodation (₦150,000) is available and can be selected from your dashboard after admission.",
+    answer: "Yes, optional hostel accommodation is available and can be selected from your student dashboard after admission.",
   },
   {
     question: "Can I choose my preferred JUPEB state during registration?",
@@ -29,7 +29,7 @@ const faqs = [
   },
   {
     question: "How much does JUPEB registration cost?",
-    answer: "The JUPEB online form fee is ₦20,000, acceptance fee is ₦30,000, full tuition is ₦500,000, optional hostel is ₦150,000, and final exam fee is ₦50,000.",
+    answer: "The JUPEB online registration form fee is ₦20,000. Full tuition and accommodation fee details are provided upon admission or via support@ijmb.info.",
   },
 ];
 

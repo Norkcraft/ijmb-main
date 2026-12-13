@@ -27,7 +27,7 @@ const JupebLocationPage = ({ stateSlug }: Props) => {
   const faqs = useMemo(() => [
     {
       question: `How much is the JUPEB registration form in ${data.name}?`,
-      answer: `The JUPEB online application form fee in ${data.name} (${data.stateFullName}) is ₦20,000 for the ${YEAR} session. Upon admission, the acceptance fee is ₦30,000, full tuition is ₦500,000, optional hostel accommodation is ₦150,000, and the exam fee is ₦50,000.`,
+      answer: `The JUPEB online application form fee in ${data.name} (${data.stateFullName}) is ₦20,000 for the ${YEAR} session. Tuition, optional hostel accommodation, and other programme fees are provided on your student dashboard upon admission or via support@ijmb.info.`,
     },
     {
       question: `Where is the JUPEB study centre in ${data.name}?`,
@@ -184,25 +184,26 @@ const JupebLocationPage = ({ stateSlug }: Props) => {
                 </div>
               </div>
 
-              {/* Fee Breakdown */}
+              {/* Form Fee Overview */}
               <div>
                 <h2 className="text-2xl font-heading font-bold mb-3">
-                  JUPEB Fees in {data.name} ({YEAR})
+                  JUPEB Registration Form Fee in {data.name} ({YEAR})
                 </h2>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {[
-                    { label: "Application Form Fee", amount: "₦20,000", note: "One-time online payment" },
-                    { label: "Acceptance Fee", amount: "₦30,000", note: "Payable upon admission" },
-                    { label: "Tuition Fee", amount: "₦500,000", note: "Full academic session" },
-                    { label: "Hostel Accommodation", amount: "₦150,000", note: "Optional campus hostel" },
-                    { label: "JUPEB Exam Fee", amount: "₦50,000", note: "Final exam clearance" },
-                  ].map((fee) => (
-                    <div key={fee.label} className="p-4 border rounded-xl bg-card">
-                      <p className="text-xs text-muted-foreground">{fee.label}</p>
-                      <p className="text-xl font-bold text-indigo-700 mt-0.5">{fee.amount}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{fee.note}</p>
-                    </div>
-                  ))}
+                <div className="p-6 border-2 border-indigo-200 rounded-xl bg-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Application Form Fee</p>
+                    <p className="text-3xl font-extrabold text-indigo-700 mt-1">₦20,000</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      One-time online payment to start your application in {data.name}. Tuition and optional hostel fees are shared upon admission or via{" "}
+                      <a href="mailto:support@ijmb.info" className="text-indigo-700 font-semibold underline">support@ijmb.info</a>.
+                    </p>
+                  </div>
+                  <Link
+                    href="/register?programme=jupeb"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-700 text-white text-sm font-bold hover:bg-indigo-800 shrink-0"
+                  >
+                    Apply Now <ArrowRight size={15} />
+                  </Link>
                 </div>
               </div>
 
@@ -332,10 +333,7 @@ const JupebLocationPage = ({ stateSlug }: Props) => {
                     <p className="flex justify-between"><span>Study City</span><span className="font-medium text-foreground">{data.capital}</span></p>
                     <p className="flex justify-between"><span>Region</span><span className="font-medium text-foreground">{data.region}</span></p>
                     <p className="flex justify-between"><span>Form Fee</span><span className="font-medium text-foreground">₦20,000</span></p>
-                    <p className="flex justify-between"><span>Acceptance Fee</span><span className="font-medium text-foreground">₦30,000</span></p>
-                    <p className="flex justify-between"><span>Tuition Fee</span><span className="font-medium text-foreground">₦500,000</span></p>
-                    <p className="flex justify-between"><span>Hostel Fee</span><span className="font-medium text-foreground">₦150,000</span></p>
-                    <p className="flex justify-between"><span>Exam Fee</span><span className="font-medium text-foreground">₦50,000</span></p>
+                    <p className="flex justify-between"><span>Programme Duration</span><span className="font-medium text-foreground">9 Months</span></p>
                     <p className="flex justify-between"><span>Session</span><span className="font-medium text-foreground">{YEAR}</span></p>
                   </div>
                 </div>

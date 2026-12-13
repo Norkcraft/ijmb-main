@@ -18,7 +18,7 @@ const faqs = [
   { question: "Where are JUPEB study centres located?", answer: "JUPEB study centres are available across all 36 states of Nigeria and the Federal Capital Territory (FCT Abuja), making it easy to study close to home." },
   { question: "Can I register for JUPEB without JAMB?", answer: "Yes. You do not need a JAMB/UTME score to register for the JUPEB programme. After passing JUPEB, you apply for 200-level Direct Entry through JAMB." },
   { question: "What documents do I need for JUPEB registration?", answer: "You need your O-Level result (WAEC/NECO/NABTEB or awaiting result), a recent passport photograph, and a valid means of identification." },
-  { question: "How much is the JUPEB registration form fee?", answer: "The JUPEB application form fee is ₦20,000, acceptance fee is ₦30,000, standard tuition is ₦500,000, optional hostel accommodation is ₦150,000, and examination fee is ₦50,000." },
+  { question: "How much is the JUPEB registration form fee?", answer: "The JUPEB application form fee is ₦20,000. Full tuition, optional hostel, and other programme fee schedules are provided on your student dashboard upon admission or by contacting support@ijmb.info." },
 ];
 
 const JupebRegistration = () => (

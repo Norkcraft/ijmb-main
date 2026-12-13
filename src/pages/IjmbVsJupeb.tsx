@@ -18,10 +18,7 @@ const rows = [
   { feature: "Entry Level", ijmb: "200 Level Direct Entry (No UTME)", jupeb: "200 Level Direct Entry (No UTME)" },
   { feature: "O-Level Requirement", ijmb: "5 Credits incl. English & Maths (Awaiting accepted)", jupeb: "5 Credits incl. English & Maths (Awaiting accepted)" },
   { feature: "Form Fee (Portal)", ijmb: "₦10,000", jupeb: "₦20,000" },
-  { feature: "Acceptance Fee", ijmb: "₦30,000", jupeb: "₦30,000" },
-  { feature: "Tuition Fee", ijmb: "₦350,000", jupeb: "₦500,000" },
-  { feature: "Optional Hostel Fee", ijmb: "₦150,000", jupeb: "₦150,000" },
-  { feature: "Final Exam Fee", ijmb: "₦50,000", jupeb: "₦50,000" },
+  { feature: "Tuition & Hostel Fees", ijmb: "Shared upon admission / via support@ijmb.info", jupeb: "Shared upon admission / via support@ijmb.info" },
   { feature: "Study Centre Reach", ijmb: "10 Flagship Campus States Nationwide", jupeb: "All 36 States of Nigeria + FCT Abuja (37 Centres)" },
   { feature: "Strongest University Footprint", ijmb: "Northern, Middle-Belt & select Southern universities (ABU, UNILORIN, BUK, UNIJOS, LASU, UI, DELSU)", jupeb: "Southern Founding Consortium, State & Private universities (UNILAG, OAU, UNN, UNIBEN, UNIPORT, FUTO, FUTA, LASU)" },
   { feature: "Grading Scale", ijmb: "A–E across 3 subjects + 1 bonus (16 pts max)", jupeb: "A–E across 3 subjects + 1 bonus (16 pts max)" },
@@ -50,7 +47,7 @@ const IjmbVsJupeb = () => (
   <>
     <SEOHead
       title={`IJMB vs JUPEB ${YEAR}: Differences, Fees, Centres & Which is Better`}
-      description={`Complete IJMB vs JUPEB comparison for ${YEAR}. Compare fees (₦10k vs ₦20k form; ₦350k vs ₦500k tuition), study centres, UNILAG/OAU/UNILORIN acceptance, and Direct Entry points.`}
+      description={`Complete IJMB vs JUPEB comparison for ${YEAR}. Compare form fees (₦10,000 vs ₦20,000), study centres, UNILAG/OAU/UNILORIN acceptance, and Direct Entry points.`}
       canonical="https://www.ijmb.info/ijmb-vs-jupeb"
     />
     <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "IJMB vs JUPEB" }]} />
@@ -95,7 +92,7 @@ const IjmbVsJupeb = () => (
           <div className="p-6 rounded-2xl border-2 border-emerald-500/30 bg-emerald-50/40 space-y-4">
             <h2 className="text-2xl font-heading font-bold text-emerald-950">Choose IJMB If You…</h2>
             <ul className="space-y-3 text-sm text-emerald-950/90">
-              <li className="flex items-start gap-2.5"><CheckCircle size={16} className="text-emerald-700 mt-0.5 shrink-0" /> Want the most budget-friendly A-Level tuition (₦10,000 form / ₦350,000 tuition).</li>
+              <li className="flex items-start gap-2.5"><CheckCircle size={16} className="text-emerald-700 mt-0.5 shrink-0" /> Want to start with a ₦10,000 online form fee through the ABU Zaria-moderated A-Level programme.</li>
               <li className="flex items-start gap-2.5"><CheckCircle size={16} className="text-emerald-700 mt-0.5 shrink-0" /> Plan to apply to UNILORIN, ABU Zaria, BUK, UNIJOS, UNIABUJA, UI, or LASU.</li>
               <li className="flex items-start gap-2.5"><CheckCircle size={16} className="text-emerald-700 mt-0.5 shrink-0" /> Prefer studying at one of our 10 flagship IJMB campus hubs (Anambra, Kwara, Lagos, Abuja, Oyo, Ogun, Ekiti, Osun, Delta, Plateau).</li>
             </ul>

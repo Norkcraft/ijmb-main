@@ -25,16 +25,13 @@ export const jupebAndSeoBlogPosts: BlogPost[] = [
         <li><strong>Centre Network:</strong> Active study centres across <a href="/jupeb-centres-in-nigeria" class="text-primary underline">all 36 states of Nigeria and FCT Abuja</a>.</li>
       </ul>
 
-      <h2>How Much Does JUPEB Cost?</h2>
-      <p>On our official portal, JUPEB fees are transparent and broken into clear milestones:</p>
+      <h2>How Much Does JUPEB Registration Cost?</h2>
+      <p>To begin your JUPEB application on our official portal, only the online registration form fee is payable upfront:</p>
       <ul>
-        <li><strong>Application Form Fee:</strong> ₦20,000</li>
-        <li><strong>Acceptance Fee (on Admission):</strong> ₦30,000</li>
-        <li><strong>Full Session Tuition Fee:</strong> ₦500,000</li>
-        <li><strong>Optional Hostel Accommodation:</strong> ₦150,000</li>
-        <li><strong>JUPEB Examination Fee:</strong> ₦50,000</li>
+        <li><strong>Application Form Fee:</strong> ₦20,000 (one-time online payment)</li>
+        <li><strong>Other Programme Fees:</strong> Full tuition, optional hostel accommodation, and examination schedules are provided directly on your student dashboard upon admission or via <a href="mailto:support@ijmb.info" class="text-primary underline">support@ijmb.info</a>.</li>
       </ul>
-      <p>See the complete breakdown on our <a href="/jupeb-fees" class="text-primary underline">JUPEB Fees page</a>, or compare costs directly with IJMB on our <a href="/ijmb-vs-jupeb" class="text-primary underline">IJMB vs JUPEB Comparison Guide</a>.</p>
+      <p>Learn more on our <a href="/jupeb-fees" class="text-primary underline">JUPEB Fees page</a>, or compare both programmes on our <a href="/ijmb-vs-jupeb" class="text-primary underline">IJMB vs JUPEB Comparison Guide</a>.</p>
 
       <h2>Ready to Apply?</h2>
       <p>Start your application today at our <a href="/jupeb-registration" class="text-primary underline">JUPEB Registration Portal</a> and pick your preferred study state across all 36 states and FCT Abuja.</p>
@@ -77,64 +74,46 @@ export const jupebAndSeoBlogPosts: BlogPost[] = [
   {
     id: '30',
     slug: 'jupeb-fees-breakdown-nigeria-2026',
-    title: 'JUPEB School Fees Breakdown in Nigeria 2026: Form, Acceptance, Tuition & Hostel',
+    title: 'JUPEB Registration Form Price in Nigeria 2026: How to Pay & What Is Covered',
     excerpt:
-      'Detailed breakdown of JUPEB costs in Nigeria for 2026: ₦20,000 form fee, ₦30,000 acceptance, ₦500,000 tuition, ₦150,000 hostel, and ₦50,000 exam fee—plus how JUPEB compares to IJMB.',
+      'Clear guide to JUPEB and IJMB registration form fees in Nigeria for 2026 (₦20,000 for JUPEB, ₦10,000 for IJMB), secure Paystack verification, and how centre fees are issued on admission.',
     author: 'Finance & Admissions Team',
     date: '2026-11-22',
     image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=800',
     tags: ['JUPEB', 'Fees', 'Registration', 'Direct Entry'],
     content: `
-      <h2>Transparent JUPEB Fee Structure (2026/2027)</h2>
-      <p>One of the biggest frustrations parents face is hidden charges at third-party tutorial centres. On our portal, every fee item for <strong>JUPEB</strong> is published upfront before registration:</p>
+      <h2>Starting Your JUPEB Application Online (2026/2027)</h2>
+      <p>One of the biggest frustrations parents face is hidden charges at third-party tutorial centres. On our official portal, prospective applicants only pay the registration form fee upfront while completing their online application and study centre placement:</p>
       <div class="overflow-x-auto">
         <table class="min-w-full border-collapse border border-gray-300 mt-4 mb-6">
           <thead>
             <tr class="bg-gray-100">
-              <th class="border border-gray-300 px-4 py-2 text-left">Fee Component</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">JUPEB Amount</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">IJMB Amount</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">When Payable</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">Programme</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">Registration Form Fee</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">Other Programme Fees</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="border border-gray-300 px-4 py-2"><strong>Application Form Fee</strong></td>
+              <td class="border border-gray-300 px-4 py-2"><strong>JUPEB Programme</strong></td>
               <td class="border border-gray-300 px-4 py-2">₦20,000</td>
+              <td class="border border-gray-300 px-4 py-2">Issued on your student dashboard upon admission or via support@ijmb.info</td>
+            </tr>
+            <tr>
+              <td class="border border-gray-300 px-4 py-2"><strong>IJMB Programme</strong></td>
               <td class="border border-gray-300 px-4 py-2">₦10,000</td>
-              <td class="border border-gray-300 px-4 py-2">During registration submission</td>
-            </tr>
-            <tr>
-              <td class="border border-gray-300 px-4 py-2"><strong>Acceptance Fee</strong></td>
-              <td class="border border-gray-300 px-4 py-2">₦30,000</td>
-              <td class="border border-gray-300 px-4 py-2">₦30,000</td>
-              <td class="border border-gray-300 px-4 py-2">Upon admission offer</td>
-            </tr>
-            <tr>
-              <td class="border border-gray-300 px-4 py-2"><strong>Tuition Fee</strong></td>
-              <td class="border border-gray-300 px-4 py-2">₦500,000</td>
-              <td class="border border-gray-300 px-4 py-2">₦350,000</td>
-              <td class="border border-gray-300 px-4 py-2">Full academic session</td>
-            </tr>
-            <tr>
-              <td class="border border-gray-300 px-4 py-2"><strong>Hostel Accommodation</strong></td>
-              <td class="border border-gray-300 px-4 py-2">₦150,000</td>
-              <td class="border border-gray-300 px-4 py-2">₦150,000</td>
-              <td class="border border-gray-300 px-4 py-2">Optional (for residential students)</td>
-            </tr>
-            <tr>
-              <td class="border border-gray-300 px-4 py-2"><strong>Exam Fee</strong></td>
-              <td class="border border-gray-300 px-4 py-2">₦50,000</td>
-              <td class="border border-gray-300 px-4 py-2">₦50,000</td>
-              <td class="border border-gray-300 px-4 py-2">Examination registration stage</td>
+              <td class="border border-gray-300 px-4 py-2">Issued on your student dashboard upon admission or via support@ijmb.info</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2>Can Tuition Be Verified Online?</h2>
+      <h2>What Happens After Form Payment?</h2>
+      <p>Once your ₦20,000 JUPEB form fee is confirmed via Paystack or verified bank transfer receipt, your application enters admissions review. Immediately upon provisional admission, your full centre schedule—including tuition, optional hostel accommodation, and examination clearance details—becomes visible inside your secure student dashboard.</p>
+
+      <h2>Can Payments Be Verified Online?</h2>
       <p>Yes. Every fee payment made through Paystack or bank transfer receipt upload is verified against your unique application ID and programme record—and appears in your student dashboard immediately upon clearance.</p>
-      <p>Compare full fee options on <a href="/jupeb-fees" class="text-primary underline">JUPEB Fees</a> and <a href="/ijmb-fees" class="text-primary underline">IJMB Fees</a>.</p>
+      <p>Visit <a href="/jupeb-fees" class="text-primary underline">JUPEB Fees</a>, <a href="/ijmb-fees" class="text-primary underline">IJMB Fees</a>, or email <a href="mailto:support@ijmb.info" class="text-primary underline">support@ijmb.info</a> for personalised fee guidance.</p>
     `,
   },
   {
@@ -426,10 +405,10 @@ export const jupebAndSeoBlogPosts: BlogPost[] = [
               <td class="border border-gray-300 px-4 py-2">9 mos + 3 yrs = ~4 yrs</td>
             </tr>
             <tr>
-              <td class="border border-gray-300 px-4 py-2"><strong>Portal Tuition</strong></td>
+              <td class="border border-gray-300 px-4 py-2"><strong>Portal Form Fee</strong></td>
               <td class="border border-gray-300 px-4 py-2">Exam fee only</td>
-              <td class="border border-gray-300 px-4 py-2">₦350,000 tuition / ₦10k form</td>
-              <td class="border border-gray-300 px-4 py-2">₦500,000 tuition / ₦20k form</td>
+              <td class="border border-gray-300 px-4 py-2">₦10,000 form fee</td>
+              <td class="border border-gray-300 px-4 py-2">₦20,000 form fee</td>
             </tr>
           </tbody>
         </table>

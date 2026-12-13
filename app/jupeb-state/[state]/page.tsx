@@ -25,7 +25,7 @@ export async function generateMetadata({
 
   return {
     title: `JUPEB in ${stateInfo.name} ${YEAR} – ${stateInfo.capital} Study Centre, Fees & Registration`,
-    description: `Register for JUPEB in ${stateInfo.name} (${stateInfo.capital}) for the ${YEAR} session. Form fee ₦20,000, tuition ₦500,000, and 200-level Direct Entry without UTME.`,
+    description: `Register for JUPEB in ${stateInfo.name} (${stateInfo.capital}) for the ${YEAR} session. Form fee ₦20,000 for 200-level Direct Entry without UTME.`,
     keywords: [
       `JUPEB in ${stateInfo.name}`,
       `JUPEB ${stateInfo.capital}`,
@@ -90,7 +90,7 @@ export default function JupebStateRoutePage({ params }: { params: { state: strin
             name: `How much is the JUPEB registration form in ${stateInfo.name}?`,
             acceptedAnswer: {
               '@type': 'Answer',
-              text: `The JUPEB online application form fee in ${stateInfo.name} is ₦20,000 for ${YEAR}. Acceptance is ₦30,000, tuition is ₦500,000, optional hostel is ₦150,000, and exam fee is ₦50,000.`,
+              text: `The JUPEB online application form fee in ${stateInfo.name} is ₦20,000 for ${YEAR}. Tuition and optional hostel fee details are shared upon admission or via support@ijmb.info.`,
             },
           },
           {

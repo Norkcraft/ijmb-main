@@ -141,7 +141,7 @@ const faqs = [
   {
     question: "What is the difference between IJMB and JUPEB?",
     answer:
-      "IJMB is moderated by Ahmadu Bello University (ABU) Zaria with a ₦10,000 form fee and ₦350,000 tuition, while JUPEB is coordinated by the Joint Universities Preliminary Examinations Board across all 36 states & FCT with a ₦20,000 form fee and ₦500,000 tuition. Both run for one academic session and lead to 200-level Direct Entry.",
+      "IJMB is moderated by Ahmadu Bello University (ABU) Zaria (₦10,000 form fee), while JUPEB is coordinated by the Joint Universities Preliminary Examinations Board across all 36 states & FCT (₦20,000 form fee). Both run for one academic session and lead to 200-level Direct Entry.",
   },
   {
     question: "Who can register for IJMB or JUPEB?",
@@ -161,7 +161,7 @@ const faqs = [
   {
     question: "How much are IJMB and JUPEB fees?",
     answer:
-      "For IJMB: form fee is ₦10,000, acceptance is ₦30,000, and tuition is ₦350,000. For JUPEB: form fee is ₦20,000, acceptance is ₦30,000, and standard tuition is ₦500,000. Optional hostel accommodation is ₦150,000 per session.",
+      "The registration form fee is ₦10,000 for IJMB and ₦20,000 for JUPEB. Tuition, optional hostel accommodation, and other programme fees vary by centre and are shared upon admission or by contacting support@ijmb.info.",
   },
   {
     question: "Can I use IJMB or JUPEB for Medicine, Law, or Engineering?",
@@ -519,7 +519,7 @@ const Index = () => {
                     <CheckCircle size={16} className="text-primary shrink-0" /> 10 Accredited IJMB Study Centres
                   </li>
                   <li className="flex items-center gap-2.5">
-                    <CheckCircle size={16} className="text-primary shrink-0" /> ₦350,000 Tuition · ₦30,000 Acceptance
+                    <CheckCircle size={16} className="text-primary shrink-0" /> Lifetime-Valid A-Level Certificate
                   </li>
                   <li className="flex items-center gap-2.5">
                     <CheckCircle size={16} className="text-primary shrink-0" /> 9-Month Intensive A-Level Curriculum
@@ -573,7 +573,7 @@ const Index = () => {
                     <CheckCircle size={16} className="text-indigo-600 shrink-0" /> Centres in All 36 States + FCT Abuja
                   </li>
                   <li className="flex items-center gap-2.5">
-                    <CheckCircle size={16} className="text-indigo-600 shrink-0" /> ₦500,000 Tuition · ₦30,000 Acceptance
+                    <CheckCircle size={16} className="text-indigo-600 shrink-0" /> 9-Month Intensive A-Level Curriculum
                   </li>
                   <li className="flex items-center gap-2.5">
                     <CheckCircle size={16} className="text-indigo-600 shrink-0" /> Accepted by Top Federal &amp; State Universities
