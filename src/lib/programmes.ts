@@ -60,10 +60,8 @@ export const PROGRAMME_META: Record<ProgrammeCode, ProgrammeMeta> = {
     awardTitle: 'JUPEB Advanced Level Certificate',
     duration: '1 Academic Year',
     appNumberPrefix: 'JUPEB',
-    // Swap to '/jupeb-logo.png' once the JUPEB logo asset is provided
-    logoPath: '/ijmb-logo.jpeg',
-    // Swap to 'https://www.ijmb.info/jupeb-logo.png' once the JUPEB logo asset is provided
-    logoUrl: 'https://www.ijmb.info/ijmb-logo.jpeg',
+    logoPath: '/jupeb-logo.png',
+    logoUrl: 'https://www.ijmb.info/jupeb-logo.png',
     registrationHref: '/jupeb-registration',
     feesHref: '/jupeb-fees',
     centresHref: '/jupeb-centres-in-nigeria',

@@ -28,11 +28,11 @@ const YEAR = `${yr}/${yr + 1}`;
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.ijmb.info'),
   title: {
-    default: `IJMB Registration Nigeria ${YEAR} – 200 Level Admission Without UTME`,
-    template: '%s | IJMB Info',
+    default: `IJMB & JUPEB Registration Nigeria ${YEAR} – 200 Level Admission Without UTME`,
+    template: '%s | IJMB & JUPEB Info',
   },
-  description: `Register for IJMB programme in Nigeria. Gain direct entry admission into 200 level without UTME. Apply for ${YEAR} session now. Accepted by 200+ universities.`,
-  keywords: ['IJMB registration', 'IJMB programme', 'direct entry admission', '200 level without UTME', 'IJMB Nigeria'],
+  description: `Register for IJMB or JUPEB programmes in Nigeria. Gain Direct Entry admission into 200 level without UTME. Apply for the ${YEAR} session now. Accepted by 200+ universities.`,
+  keywords: ['IJMB registration', 'JUPEB registration', 'IJMB and JUPEB', 'direct entry admission', '200 level without UTME', 'IJMB Nigeria', 'JUPEB Nigeria'],
   icons: {
     icon: [
       { url: '/ijmb-logo.jpeg', type: 'image/jpeg' },
@@ -44,8 +44,8 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_NG',
     url: 'https://www.ijmb.info',
-    siteName: 'IJMB Info',
-    images: [{ url: '/ijmb-logo.jpeg', width: 400, height: 400, alt: 'IJMB Registration Portal Nigeria' }],
+    siteName: 'IJMB & JUPEB Info',
+    images: [{ url: '/ijmb-logo.jpeg', width: 400, height: 400, alt: 'IJMB & JUPEB Direct Entry Portal Nigeria' }],
   },
   twitter: {
     card: 'summary_large_image',

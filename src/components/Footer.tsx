@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import ijmbLogo from "@/assets/ijmb-logo.jpeg";
+import jupebLogo from "@/assets/jupeb-logo.png";
 
 const Footer = () => (
   <footer className="relative overflow-hidden bg-[#061d14] text-primary-foreground">
@@ -10,7 +11,10 @@ const Footer = () => (
       <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-12 md:grid-cols-2 lg:grid-cols-[1.2fr_0.75fr_0.75fr_0.85fr] lg:gap-12 lg:pb-16">
         <div>
           <div className="flex items-center gap-3 mb-5">
-            <Image src={ijmbLogo} alt="IJMB & JUPEB Portal Logo" width={44} height={44} className="h-11 w-11 rounded-xl ring-1 ring-white/15" />
+            <div className="flex items-center gap-1.5 rounded-xl bg-white/95 p-1 ring-1 ring-white/20">
+              <Image src={ijmbLogo} alt="IJMB Logo" width={40} height={40} className="h-9 w-9 rounded-lg object-cover" />
+              <Image src={jupebLogo} alt="JUPEB Logo" width={40} height={40} className="h-9 w-9 rounded-lg object-cover" />
+            </div>
             <div>
               <span className="font-heading font-bold text-lg block leading-none">IJMB &amp; JUPEB Info</span>
               <span className="text-xs opacity-60 font-medium">Direct Entry Registration Portal</span>
@@ -60,7 +64,7 @@ const Footer = () => (
         </div>
       </div>
       <div className="pt-7 text-center text-sm text-white/45 sm:text-left">
-        <p>&copy; {new Date().getFullYear()} IJMB Info. All rights reserved. | <Link href="/about" className="underline hover:opacity-100 transition-opacity">About</Link> | <Link href="/contact" className="underline hover:opacity-100 transition-opacity">Contact Us</Link></p>
+        <p>&copy; {new Date().getFullYear()} IJMB &amp; JUPEB Info. All rights reserved. | <Link href="/about" className="underline hover:opacity-100 transition-opacity">About</Link> | <Link href="/contact" className="underline hover:opacity-100 transition-opacity">Contact Us</Link></p>
       </div>
     </div>
   </footer>

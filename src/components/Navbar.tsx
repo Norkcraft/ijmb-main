@@ -7,6 +7,7 @@ import { Menu, X, Bell, LogOut, LayoutDashboard, User, ChevronDown, ShieldCheck,
 import { useAuth } from "@/contexts/AuthContext";
 import Image from "next/image";
 import ijmbLogo from "@/assets/ijmb-logo.jpeg";
+import jupebLogo from "@/assets/jupeb-logo.png";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,13 +20,14 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const publicNavLinks = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
   { label: "IJMB", href: "/ijmb-registration" },
   { label: "JUPEB", href: "/jupeb-registration" },
+  { label: "IJMB vs JUPEB", href: "/ijmb-vs-jupeb" },
   { label: "Centres", href: "/ijmb-centres-in-nigeria" },
   { label: "Fees", href: "/ijmb-fees" },
   { label: "Blog", href: "/blog" },
   { label: "FAQ", href: "/faq" },
+  { label: "About", href: "/about" },
 ];
 
 const getInitials = (name: string | null | undefined, email: string | null | undefined) => {
@@ -62,29 +64,42 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-[4.5rem] items-center justify-between lg:h-20">
 
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="IJMB Home">
-            <Image
-              src={ijmbLogo}
-              alt="IJMB Logo"
-              width={48}
-              height={48}
-              className="h-10 w-10 rounded-xl object-cover ring-1 ring-primary/15 lg:h-11 lg:w-11"
-            />
+          {/* Logos & Brand */}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="IJMB & JUPEB Direct Entry Home">
+            <div className="flex items-center gap-1.5 rounded-xl bg-white p-1 ring-1 ring-border/80 shadow-sm">
+              <Image
+                src={ijmbLogo}
+                alt="IJMB Logo"
+                width={40}
+                height={40}
+                className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-lg object-cover ring-1 ring-primary/15"
+              />
+              <Image
+                src={jupebLogo}
+                alt="JUPEB Logo"
+                width={40}
+                height={40}
+                className="h-8 w-8 sm:h-9 sm:w-9 lg:h-10 lg:w-10 rounded-lg object-cover ring-1 ring-indigo-200"
+              />
+            </div>
             <div className="hidden sm:block">
-              <span className="font-heading font-bold text-lg lg:text-xl text-primary leading-none block">IJMB</span>
-              <span className="text-[10px] text-muted-foreground font-medium tracking-wide leading-none">Portal</span>
+              <span className="font-heading font-extrabold text-base lg:text-lg text-primary leading-none block tracking-tight">
+                IJMB &amp; JUPEB
+              </span>
+              <span className="text-[11px] text-muted-foreground font-medium tracking-wide leading-none mt-0.5 block">
+                Direct Entry Portal
+              </span>
             </div>
           </Link>
 
           {/* Desktop nav — only show public links when NOT logged in */}
           {!user && (
-            <div className="hidden lg:flex items-center gap-0.5">
+            <div className="hidden lg:flex items-center gap-0.5 xl:gap-1">
               {publicNavLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-2.5 xl:px-3.5 py-2 text-[13px] xl:text-sm font-semibold transition-colors ${
                     pathname === link.href
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-secondary hover:text-primary"

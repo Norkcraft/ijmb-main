@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 
 const WHATSAPP_NUMBER = '2348056994540';
 const WHATSAPP_MESSAGE = encodeURIComponent(
-  'Hello Dynamic College of Advance Studies, I would like to register for IJMB. Please send me the registration details.',
+  'Hello Dynamic College of Advance Studies, I would like to enquire about IJMB / JUPEB registration. Please send me the details.',
 );
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_MESSAGE}`;
 const DISMISSED_KEY = 'ijmb-closing-campaign-dismissed-session-v1';
@@ -28,20 +28,19 @@ function rememberDismissal() {
 
 export function CampaignAnnouncementBar() {
   return (
-    <aside className="relative z-40 overflow-hidden border-b border-red-200 bg-[#fff1f2] text-[#9f1239]" aria-label="Registration announcement">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(190,18,60,0.09),transparent_35%)]" />
-      <div className="relative mx-auto flex min-h-12 max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:gap-4 sm:px-6 lg:px-8">
+    <aside className="relative z-40 overflow-hidden border-b border-white/10 bg-[#08271a] text-white" aria-label="Registration announcement">
+      <div className="relative mx-auto flex min-h-11 max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:gap-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-red-200 bg-red-100 text-[#b91c1c]">
-            <Clock3 className="h-4 w-4" />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/15 text-accent">
+            <Clock3 className="h-3.5 w-3.5" />
           </span>
           <p className="min-w-0 text-[0.78rem] leading-tight sm:text-sm">
-            <strong className="block font-heading font-extrabold text-[#991b1b] sm:inline">IJMB registration closes soon.</strong>{' '}
-            <span className="hidden text-[#9f1239]/75 sm:inline">Enquiries are still being accepted for this session.</span>
+            <strong className="font-heading font-bold text-white">IJMB &amp; JUPEB registration is open for this session.</strong>{' '}
+            <span className="hidden text-white/75 sm:inline">Enquire or apply online today.</span>
           </p>
         </div>
-        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 text-xs font-extrabold text-white shadow-lg shadow-black/15 transition hover:-translate-y-0.5 hover:bg-[#20bd5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4">
-          <WhatsAppMark className="h-4 w-4" />
+        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#20bd5a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4">
+          <WhatsAppMark className="h-3.5 w-3.5" />
           <span className="hidden min-[390px]:inline">WhatsApp</span>
         </a>
       </div>
@@ -66,14 +65,14 @@ export function RegistrationClosingSection() {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_10%_10%,rgba(255,255,255,0.08),transparent_34%)]" />
           <div className="relative">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-accent sm:text-sm">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" /> Registration closes soon
+              <span className="h-2 w-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" /> Admissions Open
             </div>
             <h2 id="registration-closing-title" className="font-display max-w-2xl text-[2.15rem] font-bold leading-[1.05] sm:text-5xl lg:text-[3.45rem]">
               Still waiting for admission?
-              <span className="mt-1 block text-accent">Your IJMB journey can start now.</span>
+              <span className="mt-1 block text-accent">Your IJMB or JUPEB journey starts now.</span>
             </h2>
             <p className="mt-5 max-w-2xl text-base leading-7 text-white/75 sm:text-lg sm:leading-8">
-              IJMB provides an established Direct Entry route into Nigerian universities. Registration for the current session is closing soon, and prospective students, parents and guardians can still speak with our admissions team.
+              IJMB and JUPEB provide established Direct Entry pathways into 200 level at Nigerian universities. Registration for the current session is open, and prospective students, parents and guardians can speak directly with our admissions team.
             </p>
             <div className="mt-7 grid gap-2.5 sm:grid-cols-3">
               {nextSteps.map((item, index) => (
@@ -102,7 +101,7 @@ export function RegistrationClosingSection() {
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><ShieldCheck className="h-5 w-5" /></span>
               <div className="min-w-0">
                 <p className="font-heading text-sm font-extrabold text-white sm:text-base">Dynamic College of Advance Studies</p>
-                <p className="mt-1 text-xs leading-relaxed text-white/65 sm:text-sm">Registration support for prospective IJMB students.</p>
+                <p className="mt-1 text-xs leading-relaxed text-white/65 sm:text-sm">Registration support for prospective IJMB &amp; JUPEB students.</p>
                 <a href="tel:+2348056994540" className="mt-2 inline-flex items-center gap-1.5 text-sm font-extrabold text-accent hover:underline sm:text-base"><Phone className="h-4 w-4" /> 0805 699 4540</a>
               </div>
             </div>

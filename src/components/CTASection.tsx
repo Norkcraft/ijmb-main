@@ -10,8 +10,8 @@ interface CTASectionProps {
 }
 
 const CTASection = ({
-  title = "Ready to Start Your IJMB Journey?",
-  subtitle = "Register now and gain direct entry admission into 200 level of any Nigerian university without UTME.",
+  title = "Ready to Start Your IJMB or JUPEB Journey?",
+  subtitle = "Register now and gain direct entry admission into 200 level at any Nigerian university without UTME.",
 }: CTASectionProps) => {
   const sectionRef = useScrollReveal<HTMLDivElement>({ y: 30 });
 
@@ -27,13 +27,13 @@ const CTASection = ({
             href="/register"
             className="group inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-base font-extrabold cta-gradient text-accent-foreground transition-all"
           >
-            Register for IJMB Now <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            Start Registration Now <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
           </Link>
           <Link
             href="/contact"
             className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/[0.05] px-7 py-4 text-base font-bold backdrop-blur-sm transition-all hover:border-white/40 hover:bg-white/10"
           >
-            Contact Us
+            Speak with Admissions
           </Link>
         </div>
         </div>

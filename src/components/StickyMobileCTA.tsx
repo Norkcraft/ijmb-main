@@ -19,7 +19,7 @@ const StickyMobileCTA = () => {
         href="/register"
         className="block w-full text-center py-3 font-bold text-sm rounded-lg cta-gradient text-accent-foreground"
       >
-        Register for IJMB Now →
+        Register for IJMB or JUPEB →
       </Link>
     </div>
   );
