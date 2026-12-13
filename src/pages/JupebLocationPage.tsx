@@ -17,11 +17,12 @@ const yr = new Date().getFullYear();
 const YEAR = `${yr}/${yr + 1}`;
 
 interface Props {
-  stateSlug: string;
+  stateSlug?: string;
 }
 
 const JupebLocationPage = ({ stateSlug }: Props) => {
-  const data = NIGERIA_STATES_BY_SLUG[stateSlug.toLowerCase()] ?? NIGERIA_STATES_BY_SLUG.lagos;
+  const normalizedSlug = (stateSlug ?? "lagos").toLowerCase();
+  const data = NIGERIA_STATES_BY_SLUG[normalizedSlug] ?? NIGERIA_STATES_BY_SLUG.lagos;
 
   const faqs = useMemo(() => [
     {
